@@ -44,6 +44,10 @@ export async function getPageMeta(currentPathOrUrl) {
       return {
         title: '',
         description: '',
+        icons: {
+          icon: '/favicon.ico',
+          apple: '/favicon.png',
+        },
       };
     }
 
@@ -61,6 +65,10 @@ export async function getPageMeta(currentPathOrUrl) {
       return {
         title: '',
         description: '',
+        icons: {
+          icon: '/favicon.ico',
+          apple: '/favicon.png',
+        },
       };
     }
 
@@ -78,6 +86,14 @@ export async function getPageMeta(currentPathOrUrl) {
     const metadata = {
       title: meta.title || '',
       description: meta.description || '',
+      icons: {
+        icon: [
+          { url: '/favicon.ico', sizes: 'any' },
+          { url: '/favicon.png', type: 'image/png' },
+        ],
+        apple: [{ url: '/favicon.png' }],
+        shortcut: ['/favicon.ico'],
+      },
     };
 
     if (meta.keyword) {
@@ -111,6 +127,10 @@ export async function getPageMeta(currentPathOrUrl) {
     return {
       title: '',
       description: '',
+      icons: {
+        icon: '/favicon.ico',
+        apple: '/favicon.png',
+      },
     };
   }
 }
