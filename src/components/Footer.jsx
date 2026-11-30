@@ -185,8 +185,8 @@ const Footer = () => {
                   <div className="w-6 h-6 bg-[#b7337c] rounded-full flex items-center justify-center mr-3 flex-shrink-0">
                     <Smartphone className="text-black w-3 h-3" />
                   </div>
-                  <a href="tel:+919936663337" className="text-gray-300 hover:text-white">
-                    +91 99366 63337
+                  <a href="tel:+918860757649" className="text-gray-300 hover:text-white">
+                    +91 8860757649
                   </a>
                 </div>
 
