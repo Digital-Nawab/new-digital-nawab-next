@@ -54,6 +54,19 @@ const nextConfig = {
         ],
       },
       {
+        source: "/:path((?!_next|api|favicon|.*\\..*).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+          },
+          {
+            key: "Pragma",
+            value: "no-cache",
+          },
+        ],
+      },
+      {
         source: "/:all*(svg|jpg|jpeg|png|webp|avif|ico|woff|woff2|otf|ttf)",
         headers: [
           {
