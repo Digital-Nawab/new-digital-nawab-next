@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import {
   X,
-  CheckCircle2,
   User,
   Phone,
   Mail,
@@ -192,20 +191,16 @@ export default function AutoPopup() {
       );
       setIsOpen(false);
       if (typeof window !== "undefined") {
-        window.location.replace("/thank-you");
+        window.location.href = "/thank-you";
       }
-      return;
     } catch (err) {
-      console.warn("API post_enquiry error (fallback to local success):", err);
+      console.warn("API post_enquiry error:", err);
+      setIsOpen(false);
+      if (typeof window !== "undefined") {
+        window.location.href = "/thank-you";
+      }
     } finally {
       setIsSubmitting(false);
-      setIsSuccess(true);
-      setTimeout(() => {
-        setIsOpen(false);
-        setIsSuccess(false);
-        setFormData(initialForm);
-        setErrors({});
-      }, 2500);
     }
   };
 
@@ -229,28 +224,16 @@ export default function AutoPopup() {
         </button>
 
         <div className="bg-black/20 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl">
-          {isSuccess ? (
-            <div className="flex flex-col items-center text-center py-10">
-              <CheckCircle2 className="w-16 h-16 text-purple-400 mb-4 animate-bounce" />
-              <h3 className="text-2xl font-bold text-white mb-2">
-                Thank you, {formData.name.split(" ")[0]}!
-              </h3>
-              <p className="text-white/80 text-sm max-w-sm">
-                We've received your details and will get back to you within 24 hours.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="mb-6">
-                <h3 className="text-2xl font-bold text-white mb-2">
-                  Get In Touch
-                </h3>
-                <p className="text-white/80 text-sm">
-                  Fill out the form and we'll respond within 24 hours.
-                </p>
-              </div>
+          <div className="mb-6">
+            <h3 className="text-2xl font-bold text-white mb-2">
+              Get In Touch
+            </h3>
+            <p className="text-white/80 text-sm">
+              Fill out the form and we'll respond within 24 hours.
+            </p>
+          </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-white/90 font-medium mb-2 text-xs uppercase tracking-wide">
@@ -447,8 +430,6 @@ export default function AutoPopup() {
                   </p>
                 </div>
               </form>
-            </>
-          )}
         </div>
       </div>
 

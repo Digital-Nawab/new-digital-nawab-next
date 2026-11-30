@@ -204,7 +204,10 @@ for (const mod of modules) {
 
   fs.mkdirSync(idDir, { recursive: true });
 
-  const listRouteContent = `import { createCrudHandlers } from '@/../backend/helpers/crud-route.js';
+  const listRouteContent = `export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+import { createCrudHandlers } from '@/../backend/helpers/crud-route.js';
 
 const handlers = createCrudHandlers({
   table: '${mod.table}',
@@ -218,7 +221,10 @@ export const GET = handlers.GET;
 export const POST = handlers.POST;
 `;
 
-  const itemRouteContent = `import { createCrudItemHandlers } from '@/../backend/helpers/crud-route.js';
+  const itemRouteContent = `export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+import { createCrudItemHandlers } from '@/../backend/helpers/crud-route.js';
 
 const handlers = createCrudItemHandlers({
   table: '${mod.table}',

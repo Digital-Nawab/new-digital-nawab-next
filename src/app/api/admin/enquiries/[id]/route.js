@@ -1,3 +1,6 @@
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 import { NextResponse } from 'next/server';
 import { queryOne, update } from '@/../backend/database/db.js';
 import { getAuthUser } from '@/../backend/middleware/auth.js';

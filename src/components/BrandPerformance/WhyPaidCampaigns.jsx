@@ -51,71 +51,43 @@ const cardThemes = [
   },
 ];
 
-const fallbackCampaigns = [
-  {
-    id: 4,
-    heading: "Targeted Customers",
-    description:
-      "Analyze your audience's statistics across all of your digital channels to uncover key factors such as keywords, localities, demographics, job titles, interests, and popular subjects. All of this data is used to fine-tune your campaign targeting, bringing in high-intent leads and driving conversions.",
-    icon: "👤",
-  },
-  {
-    id: 5,
-    heading: "Local or Global: You Choose",
-    description:
-      "Whether you are targeting customers locally in Lucknow or scaling across national and international markets, PPC allows pinpoint geographic targeting down to postal codes, radius radiuses, and specific language preferences.",
-    icon: "🌐",
-  },
-  {
-    id: 6,
-    heading: "Speedy Results",
-    description:
-      "Paid advertising guarantees immediate reach. If your website does not yet appear on Google's first page organically, PPC allows your brand to appear for top keywords and capture buying traffic from day one.",
-    icon: "✨",
-  },
-  {
-    id: 7,
-    heading: "You Control the Budget",
-    description:
-      "You have absolute control over your spend. Set daily limits, adjust keyword bids in real time, and determine whether your goals are cost-per-click (CPC) or cost-per-thousand-impressions (CPM).",
-    icon: "💲",
-  },
-  {
-    id: 8,
-    heading: "Superb Campaign Support",
-    description:
-      "Our team provides ongoing strategic oversight, negative keyword pruning, and multi-channel campaign coordination so your brand stays consistent, relevant, and profitable over time.",
-    icon: "💁‍♀️",
-  },
-  {
-    id: 9,
-    heading: "Measurable ROI & Tracking",
-    description:
-      "Track every impression, click, conversion, and rupee spent with complete transparency. Seamless integration with Google Analytics 4 ensures every advertising rupee is accountable.",
-    icon: "🏷️",
-  },
-];
-
 const WhyPaidCampaigns = () => {
-  const [campaigns, setCampaigns] = useState(fallbackCampaigns);
+  const [campaigns, setCampaigns] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
     const fetchCampaigns = async () => {
       try {
-        const res = await fetch(
-          "/api/googlecampaigns"
-        );
+        setLoading(true);
+        const res = await fetch(`/api/googlecampaigns?t=${Date.now()}`, {
+          cache: "no-store",
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+          },
+        });
         const json = await res.json();
-        if (json?.data && json.data.length > 0) {
+        if (isMounted && json?.data && json.data.length > 0) {
           setCampaigns(json.data);
+        } else if (isMounted) {
+          setCampaigns([]);
         }
       } catch (err) {
         console.error("Error fetching campaigns:", err);
+      } finally {
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchCampaigns();
+    return () => {
+      isMounted = false;
+    };
   }, []);
+
+  if (!loading && campaigns.length === 0) {
+    return null;
+  }
 
   return (
     <section className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-slate-50 to-white text-slate-900 overflow-hidden font-sans border-y border-slate-200/60">

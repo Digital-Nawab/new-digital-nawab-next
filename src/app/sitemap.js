@@ -1,6 +1,7 @@
-import { query } from '@/../backend/database/db.js';
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-export const revalidate = 3600; // Auto-revalidate sitemap cache every hour
+import { query } from '@/../backend/database/db.js';
 
 export default async function sitemap() {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.digitalnawab.com').replace(/\/+$/, '');

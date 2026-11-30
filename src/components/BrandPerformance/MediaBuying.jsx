@@ -9,84 +9,6 @@ import {
   Globe,
 } from "lucide-react";
 
-const fallbackChannels = [
-  {
-    id: 1,
-    title: "Display Advertising",
-    reach: "2.5B+ Users",
-    description:
-      "Premium ad placements across high-traffic websites and apps to maximize brand exposure and drive conversions.",
-    platforms: [
-      "Google Display Network",
-      "Google Audience Network",
-      "Premium Publishers",
-    ],
-    benefits: [
-      "Brand Awareness",
-      "Retargeting",
-      "Visual Impact",
-      "Programmatic Buying",
-    ],
-    icon: Monitor,
-  },
-  {
-    id: 2,
-    title: "Mobile Media",
-    reach: "2.1B+ Users",
-    description:
-      "Native mobile advertising across apps and mobile web to reach users in their most engaged moments.",
-    platforms: ["In-App Advertising", "Mobile Web", "App Install Campaigns"],
-    benefits: [
-      "Location Targeting",
-      "High Engagement",
-      "App Installs",
-      "Mobile-First Design",
-    ],
-    icon: Smartphone,
-  },
-  {
-    id: 3,
-    title: "Video Advertising",
-    reach: "2.0B+ Users",
-    description:
-      "Compelling video campaigns across YouTube, social platforms, and connected TV for maximum impact.",
-    platforms: [
-      "YouTube",
-      "Facebook Video",
-      "Connected TV",
-      "Streaming Platforms",
-    ],
-    benefits: [
-      "High Retention",
-      "Brand Storytelling",
-      "Viral Potential",
-      "Cross-Platform",
-    ],
-    icon: Play,
-  },
-  {
-    id: 4,
-    title: "Audio & Podcast",
-    reach: "2.5B+ Users",
-    description:
-      "Strategic audio placements on streaming platforms and podcasts to reach engaged audiences.",
-    platforms: [
-      "Spotify Ads",
-      "Podcast Networks",
-      "Audio Streaming",
-      "Voice Assistants",
-    ],
-    benefits: [
-      "Intimate Connection",
-      "Contextual Relevance",
-      "Growing Market",
-      "Cost-Effective",
-    ],
-    icon: Radio,
-    highlight: true,
-  },
-];
-
 const getChannelIcon = (title = "") => {
   const t = title.toLowerCase();
   if (t.includes("display")) return Monitor;
@@ -107,17 +29,23 @@ const getChannelReach = (title = "", index) => {
 };
 
 const MediaBuyingSection = ({ theme = "dark" }) => {
-  const [mediaChannels, setMediaChannels] = useState(fallbackChannels);
+  const [mediaChannels, setMediaChannels] = useState([]);
+  const [loading, setLoading] = useState(true);
   const isDark = theme === "dark";
 
   useEffect(() => {
+    let isMounted = true;
     const fetchMediaChannels = async () => {
       try {
-        const res = await fetch(
-          "/api/googlemedia"
-        );
+        setLoading(true);
+        const res = await fetch(`/api/googlemedia?t=${Date.now()}`, {
+          cache: "no-store",
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+          },
+        });
         const json = await res.json();
-        if (json?.data?.length) {
+        if (isMounted && json?.data?.length) {
           const mappedChannels = json.data.map((item, index) => ({
             id: item.id || index + 1,
             title: item.heading,
@@ -128,25 +56,36 @@ const MediaBuyingSection = ({ theme = "dark" }) => {
                   .split(",")
                   .map((p) => p.trim())
                   .filter(Boolean)
-              : fallbackChannels[index]?.platforms || [],
+              : [],
             benefits: item.benefit
               ? item.benefit
                   .split(/[\n,]+/)
                   .map((b) => b.trim())
                   .filter(Boolean)
-              : fallbackChannels[index]?.benefits || [],
+              : [],
             icon: getChannelIcon(item.heading),
             highlight: index === 3 || item.heading?.toLowerCase().includes("audio"),
           }));
           setMediaChannels(mappedChannels);
+        } else if (isMounted) {
+          setMediaChannels([]);
         }
       } catch (err) {
         console.error("Error fetching google media channels:", err);
+      } finally {
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchMediaChannels();
+    return () => {
+      isMounted = false;
+    };
   }, []);
+
+  if (!loading && mediaChannels.length === 0) {
+    return null;
+  }
 
   return (
     <section

@@ -1,3 +1,6 @@
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 import { createCrudItemHandlers } from '@/../backend/helpers/crud-route.js';
 
 const handlers = createCrudItemHandlers({

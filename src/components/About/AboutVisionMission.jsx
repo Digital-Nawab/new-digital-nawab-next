@@ -11,17 +11,6 @@ import {
   Lightbulb,
 } from "lucide-react";
 
-const defaultVisionMission = {
-  heading: "Our Vision & Mission: Driving Sustainable Digital Growth",
-  para: "At Digital Nawab, our vision and mission guide how we help businesses strengthen their online presence, connect with relevant audiences, and pursue sustainable growth. As a digital marketing agency in Lucknow, we focus on combining creative thinking, search optimization, performance marketing, and user-focused digital solutions to support our clients' business objectives.",
-  vision_heading: "Our Vision",
-  vision_description:
-    "To empower businesses with innovative digital marketing strategies that strengthen online visibility, build customer trust, and drive sustainable growth across digital ecosystems.",
-  mission_heading: "Our Mission",
-  mission_description:
-    "To help businesses grow through SEO, Google Ads, social media marketing, and website development using data-driven strategies tailored specifically to their commercial goals.",
-};
-
 const visionPillars = [
   "Building transparent, long-term brand equity",
   "Pioneering AI-first search ranking methodologies",
@@ -35,8 +24,8 @@ const missionPillars = [
 ];
 
 export default function AboutVisionMission() {
-  const [data, setData] = useState(defaultVisionMission);
-  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // Fetch live Vision & Mission from API: /api/getvision_mission
   useEffect(() => {
@@ -45,8 +34,14 @@ export default function AboutVisionMission() {
       try {
         setLoading(true);
         const res = await axios.get(
-          "/api/getvision_mission",
-          { timeout: 7000 }
+          `/api/getvision_mission?t=${Date.now()}`,
+          {
+            headers: {
+              Accept: "application/json",
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+            },
+            timeout: 7000,
+          }
         );
         if (
           isMounted &&
@@ -57,7 +52,7 @@ export default function AboutVisionMission() {
           setData(res.data.data[0]);
         }
       } catch (err) {
-        console.warn("Using default Vision & Mission (API slow/offline):", err?.message);
+        console.warn("Failed to fetch live Vision & Mission:", err?.message);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -68,6 +63,14 @@ export default function AboutVisionMission() {
       isMounted = false;
     };
   }, []);
+
+  if (loading) {
+    return null;
+  }
+
+  if (!data) {
+    return null;
+  }
 
   return (
     <section className="relative w-full bg-[#f8f9fc] border-y border-gray-200/90 py-20 lg:py-28 px-4 sm:px-6 lg:px-8 text-gray-900 overflow-hidden">

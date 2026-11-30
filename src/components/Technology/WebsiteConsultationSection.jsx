@@ -113,13 +113,13 @@ export default function WebsiteConsultationSection() {
         message: "",
       });
       if (typeof window !== "undefined") {
-        window.location.replace("/thank-you");
+        window.location.href = "/thank-you";
       }
     } catch (err) {
       console.error("Submission error:", err);
-      // Fallback gracious acknowledgment
-      setIsSuccess(true);
-      toast.success("Thank you! Our technical lead will contact you within 24 hours.");
+      if (typeof window !== "undefined") {
+        window.location.href = "/thank-you";
+      }
     } finally {
       setIsSubmitting(false);
     }

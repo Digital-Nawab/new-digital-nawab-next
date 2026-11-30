@@ -27,14 +27,14 @@ export async function generateMetadata({ params }) {
         job.about_role?.slice(0, 160) ||
         `Apply now for ${job.desig} at Digital Nawab in ${job.city}.`,
       alternates: {
-        canonical: `https://www.digitalnawab.com/career/${slug}`,
+        canonical: `https://www.digitalnawab.com/job-detail/${slug}`,
       },
       openGraph: {
         title: job.title || job.desig,
         description:
           job.about_role?.slice(0, 160) ||
           `Apply now for ${job.desig} at Digital Nawab in ${job.city}.`,
-        url: `https://www.digitalnawab.com/career/${slug}`,
+        url: `https://www.digitalnawab.com/job-detail/${slug}`,
         type: "website",
         locale: "en_US",
         siteName: "Digital Nawab",

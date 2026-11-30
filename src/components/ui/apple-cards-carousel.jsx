@@ -22,13 +22,41 @@ export const CarouselContext = createContext({
 });
 
 export const Carousel = ({
-  items,
-  initialScroll = 0
+  items = [],
+  initialScroll = 0,
+  autoPlay = true,
+  autoPlayInterval = 3500,
+  showDots = true,
+  showArrows = true,
 }) => {
-  const carouselRef = React.useRef(null);
-  const [canScrollLeft, setCanScrollLeft] = React.useState(false);
-  const [canScrollRight, setCanScrollRight] = React.useState(true);
+  const carouselRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const touchPauseTimeout = useRef(null);
+
+  const getScrollStep = () => {
+    if (!carouselRef.current) return 320;
+    const firstItem = carouselRef.current.querySelector("[data-carousel-item]");
+    if (firstItem) {
+      return firstItem.offsetWidth + 16;
+    }
+    return Math.min(320, carouselRef.current.clientWidth * 0.85);
+  };
+
+  const checkScrollability = () => {
+    if (carouselRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
+      setCanScrollLeft(scrollLeft > 10);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+
+      const step = getScrollStep();
+      const current = Math.round(scrollLeft / Math.max(step, 1));
+      setActiveIndex(Math.min(Math.max(current, 0), items.length - 1));
+    }
+  };
 
   useEffect(() => {
     if (carouselRef.current) {
@@ -37,31 +65,72 @@ export const Carousel = ({
     }
   }, [initialScroll]);
 
-  const checkScrollability = () => {
-    if (carouselRef.current) {
+  // Auto-play interval for mobile and desktop
+  useEffect(() => {
+    if (!autoPlay || isPaused || items.length <= 1) return;
+
+    const timer = setInterval(() => {
+      if (!carouselRef.current) return;
       const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
-      setCanScrollLeft(scrollLeft > 0);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth);
-    }
-  };
+      const step = getScrollStep();
+
+      // If at or near the end, loop back smoothly to beginning
+      if (scrollLeft + clientWidth >= scrollWidth - 25) {
+        carouselRef.current.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        carouselRef.current.scrollBy({ left: step, behavior: "smooth" });
+      }
+    }, autoPlayInterval);
+
+    return () => clearInterval(timer);
+  }, [autoPlay, isPaused, autoPlayInterval, items.length]);
 
   const scrollLeft = () => {
     if (carouselRef.current) {
-      carouselRef.current.scrollBy({ left: -300, behavior: "smooth" });
+      const step = getScrollStep();
+      carouselRef.current.scrollBy({ left: -step, behavior: "smooth" });
     }
   };
 
   const scrollRight = () => {
     if (carouselRef.current) {
-      carouselRef.current.scrollBy({ left: 300, behavior: "smooth" });
+      const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
+      const step = getScrollStep();
+      if (scrollLeft + clientWidth >= scrollWidth - 25) {
+        carouselRef.current.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        carouselRef.current.scrollBy({ left: step, behavior: "smooth" });
+      }
     }
+  };
+
+  const scrollToCard = (index) => {
+    if (carouselRef.current) {
+      const step = getScrollStep();
+      carouselRef.current.scrollTo({
+        left: index * step,
+        behavior: "smooth",
+      });
+      setActiveIndex(index);
+    }
+  };
+
+  const handleTouchStart = () => {
+    setIsPaused(true);
+    if (touchPauseTimeout.current) clearTimeout(touchPauseTimeout.current);
+  };
+
+  const handleTouchEnd = () => {
+    if (touchPauseTimeout.current) clearTimeout(touchPauseTimeout.current);
+    touchPauseTimeout.current = setTimeout(() => {
+      setIsPaused(false);
+    }, 3500);
   };
 
   const handleCardClose = (index) => {
     if (carouselRef.current) {
-      const cardWidth = isMobile() ? 230 : 384; // (md:w-96)
-      const gap = isMobile() ? 4 : 8;
-      const scrollPosition = (cardWidth + gap) * (index + 1);
+      const step = getScrollStep();
+      const scrollPosition = step * (index + 1);
       carouselRef.current.scrollTo({
         left: scrollPosition,
         behavior: "smooth",
@@ -70,62 +139,83 @@ export const Carousel = ({
     }
   };
 
-  const isMobile = () => {
-    return window && window.innerWidth < 768;
-  };
-
   return (
     <CarouselContext.Provider value={{ onCardClose: handleCardClose, currentIndex }}>
-      <div className="relative w-full">
+      <div
+        className="relative w-full"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <div
-          className="flex w-full overflow-x-scroll overscroll-x-auto scroll-smooth py-10 [scrollbar-width:none] md:py-20"
+          className="flex w-full overflow-x-auto scroll-smooth snap-x snap-mandatory py-6 md:py-12 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden touch-pan-x"
           ref={carouselRef}
-          onScroll={checkScrollability}>
-          <div
-            className={cn("absolute right-0 z-[1000] h-auto w-[5%] overflow-hidden bg-gradient-to-l")}></div>
-
+          onScroll={checkScrollability}
+        >
           <div
             className={cn(
-              "flex flex-row justify-start gap-4 pl-4",
-              // remove max-w-4xl if you want the carousel to span the full width of its container
+              "flex flex-row justify-start gap-4 sm:gap-6 pl-4 sm:pl-6 pr-6",
               "mx-auto max-w-7xl"
-            )}>
+            )}
+          >
             {items.map((item, index) => (
-              <motion.div
-                initial={{
-                  opacity: 0,
-                  y: 20,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  transition: {
-                    duration: 0.5,
-                    delay: 0.2 * index,
-                    ease: "easeOut",
-                    once: true,
-                  },
-                }}
+              <div
+                data-carousel-item
                 key={"card" + index}
-                className="rounded-3xl last:pr-[5%] md:last:pr-[33%]">
+                className="snap-start shrink-0 rounded-3xl"
+              >
                 {item}
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
-        <div className="mr-10 flex justify-end gap-2">
-          <button
-            className="relative z-40 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 disabled:opacity-50"
-            onClick={scrollLeft}
-            disabled={!canScrollLeft}>
-            <IconArrowNarrowLeft className="h-6 w-6 text-gray-500" />
-          </button>
-          <button
-            className="relative z-40 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 disabled:opacity-50"
-            onClick={scrollRight}
-            disabled={!canScrollRight}>
-            <IconArrowNarrowRight className="h-6 w-6 text-gray-500" />
-          </button>
+
+        {/* Carousel Navigation: Dots & Control Arrows */}
+        <div className="mt-4 flex items-center justify-between px-4 sm:px-6 max-w-7xl mx-auto">
+          {/* Indicator Dots */}
+          {showDots && items.length > 1 && (
+            <div className="flex items-center gap-1.5 py-2">
+              {items.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => scrollToCard(i)}
+                  aria-label={`Go to slide ${i + 1}`}
+                  className={cn(
+                    "h-2 rounded-full transition-all duration-300 cursor-pointer",
+                    activeIndex === i
+                      ? "w-6 bg-gradient-to-r from-[#C73673] to-[#8F5AFF]"
+                      : "w-2 bg-gray-300 hover:bg-gray-400"
+                  )}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Navigation Arrows */}
+          {showArrows && (
+            <div className="flex items-center gap-2 ml-auto">
+              <button
+                type="button"
+                className="relative z-40 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white border border-gray-200 text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                onClick={scrollLeft}
+                disabled={!canScrollLeft}
+                aria-label="Previous slide"
+              >
+                <IconArrowNarrowLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                className="relative z-40 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white border border-gray-200 text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                onClick={scrollRight}
+                disabled={!canScrollRight}
+                aria-label="Next slide"
+              >
+                <IconArrowNarrowRight className="h-5 w-5" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </CarouselContext.Provider>

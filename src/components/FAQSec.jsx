@@ -12,84 +12,9 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-// Pre-filled verified FAQs from API for instant high-speed rendering & zero layout shift
-const defaultFaqs = [
-  {
-    id: 6,
-    question: "What digital marketing services does Digital Nawab offer?",
-    answer:
-      "Digital Nawab offers digital marketing services including search engine optimization (SEO), Google Ads management, social media marketing, website design and development, graphic design, content optimization, local SEO, Google Business Profile optimization, and lead generation. The right combination of services depends on your business goals, target audience, and marketing requirements.",
-  },
-  {
-    id: 7,
-    question: "Why should I choose Digital Nawab as my digital marketing agency in Lucknow?",
-    answer:
-      "Digital Nawab helps businesses plan and manage their online marketing through relevant digital channels, including SEO, paid advertising, social media, and website optimization. Our approach focuses on understanding business objectives, improving online visibility, reaching relevant audiences, and measuring campaign performance. Contact our team to discuss a strategy suited to your business.",
-  },
-  {
-    id: 8,
-    question: "Why does my business need digital marketing?",
-    answer:
-      "Digital marketing helps businesses reach relevant audiences through search engines, paid advertising, social media, and other online channels. It can support brand awareness, customer engagement, lead generation, and sales while providing measurable performance data to guide marketing decisions.",
-  },
-  {
-    id: 9,
-    question: "How can I choose the right digital marketing strategy for my business?",
-    answer:
-      "Start by defining your business goals, target audience, budget, and desired outcomes. SEO can support long-term organic visibility, Google Ads can help reach people actively searching for products or services, and social media marketing can build awareness and engagement. A suitable strategy combines the channels that best match your audience and objectives.",
-  },
-  {
-    id: 10,
-    question: "How much do digital marketing services cost in Lucknow?",
-    answer:
-      "Digital marketing costs in Lucknow depend on the services required, campaign scope, competition, business goals, and expected workload. SEO, social media management, website development, and paid advertising have different cost structures. Google Ads budgets should also be distinguished from agency management fees. Contact Digital Nawab for a proposal based on your requirements.",
-  },
-  {
-    id: 11,
-    question: "Does Digital Nawab provide SEO and local SEO services in Lucknow?",
-    answer:
-      "Digital Nawab offers SEO-focused services intended to improve relevant organic search visibility. Local SEO can include Google Business Profile optimization, local keyword research, business information consistency, local landing-page optimization, and other location-relevant improvements. Specific deliverables depend on the agreed scope of work.",
-  },
-  {
-    id: 12,
-    question: "Does Digital Nawab manage Google Ads and social media advertising?",
-    answer:
-      "Digital Nawab offers paid advertising services, including Google Ads and social media advertising, subject to the services confirmed in your current offering. Campaign work may include planning, targeting, ad setup, conversion tracking, and ongoing optimization. Advertising outcomes depend on factors such as budget, competition, targeting, offer, and landing-page quality.",
-  },
-  {
-    id: 13,
-    question: "Does Digital Nawab offer website design, development, and mobile app development?",
-    answer:
-      "Digital Nawab offers website design and development services. Mobile application development should be included in this answer only if it is part of the current service offering. Project scope may cover user experience, responsive design, development requirements, functionality, and deployment planning, depending on the agreed specifications.",
-  },
-  {
-    id: 14,
-    question: "Which industries can benefit from Digital Nawab's services?",
-    answer:
-      "Digital marketing can support businesses in industries such as healthcare, education, real estate, ecommerce, retail, hospitality, and professional services. The most suitable strategy depends on the business model, audience, location, competition, and marketing objectives. Contact our team to discuss your industry's requirements.",
-  },
-  {
-    id: 15,
-    question: "What is performance marketing?",
-    answer:
-      "Performance marketing is an approach that uses measurable campaign objectives to evaluate advertising effectiveness. Depending on the campaign, key metrics can include qualified leads, cost per lead, conversions, revenue, and return on ad spend. Advertisers may pay for clicks, impressions, leads, or other defined actions depending on the advertising model.",
-  },
-  {
-    id: 16,
-    question: "How can businesses in Lucknow improve their online visibility?",
-    answer:
-      "Businesses in Lucknow can improve online visibility by maintaining accurate business information, developing useful website content, optimizing relevant service and location pages, improving their Google Business Profile where eligible, and using targeted advertising when appropriate. The right combination depends on the business's goals and competitive landscape.",
-  },
-  {
-    id: 17,
-    question: "How can I get started with Digital Nawab?",
-    answer:
-      "Start by contacting Digital Nawab and sharing your business website, services, target audience, location, and main marketing goals. Our team can use this information to understand your requirements and discuss suitable digital marketing options, priorities, and next steps.",
-  },
-];
-
 const FAQSection = () => {
-  const [faqs, setFaqs] = useState(defaultFaqs);
+  const [faqs, setFaqs] = useState([]);
+  const [loading, setLoading] = useState(true);
   // Initially no FAQ is open - opens only when clicked
   const [openIds, setOpenIds] = useState({});
 
@@ -98,9 +23,16 @@ const FAQSection = () => {
     let isMounted = true;
     const fetchFaqs = async () => {
       try {
+        setLoading(true);
         const response = await axios.get(
-          "/api/getfaq",
-          { timeout: 7000 }
+          `/api/getfaq?t=${Date.now()}`,
+          {
+            headers: {
+              Accept: "application/json",
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+            },
+            timeout: 7000,
+          }
         );
 
         if (
@@ -115,9 +47,13 @@ const FAQSection = () => {
             answer: item.answer,
           }));
           setFaqs(apiFaqs);
+        } else if (isMounted) {
+          setFaqs([]);
         }
       } catch (err) {
-        console.warn("Using cached FAQs (API offline/slow):", err?.message);
+        console.warn("Failed to fetch live FAQs:", err?.message);
+      } finally {
+        if (isMounted) setLoading(false);
       }
     };
 
@@ -242,6 +178,10 @@ const FAQSection = () => {
       </div>
     );
   };
+
+  if (!loading && faqs.length === 0) {
+    return null;
+  }
 
   return (
     <section

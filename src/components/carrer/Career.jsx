@@ -64,73 +64,25 @@ const Career = () => {
     resume: null,
   });
 
-  // Fallback jobs if admin hasn't configured many yet
-  const fallbackJobs = [
-    {
-      id: "fe-dev",
-      desig: "Engineering",
-      title: "Senior Full-Stack Developer (Next.js / Node.js)",
-      city: "Lucknow / Remote",
-      job_type: "Full Time",
-      work_mode: "Hybrid / Remote",
-      about_role:
-        "Architect and build high-velocity Next.js and Node.js enterprise applications, modern REST APIs, and high-converting client platforms.",
-      responsibilities: ["Develop Next.js applications", "Build robust REST APIs", "Optimize Core Web Vitals & speed"],
-      requirements: ["3+ years React / Node.js", "Deep knowledge of Tailwind CSS", "Experience with MySQL / MongoDB"],
-    },
-    {
-      id: "seo-spec",
-      desig: "SEO & Growth",
-      title: "Lead Technical SEO Specialist",
-      city: "Lucknow / Remote",
-      job_type: "Full Time",
-      work_mode: "Remote",
-      about_role:
-        "Lead aggressive organic growth strategies, technical website audits, local search domination, and high-authority link acquisition campaigns.",
-      responsibilities: ["Perform technical SEO audits", "Conduct high-intent keyword research", "Manage backlink acquisition"],
-      requirements: ["2+ years in technical SEO", "Proficiency in Ahrefs, SEMrush, GSC", "Proven ranking track record"],
-    },
-    {
-      id: "ppc-lead",
-      desig: "Performance Marketing",
-      title: "Google Ads & PPC Campaign Strategist",
-      city: "Lucknow",
-      job_type: "Full Time",
-      work_mode: "Onsite",
-      about_role:
-        "Manage six-figure ad budgets across Google Search, Display, YouTube, and Performance Max to deliver exceptional ROAS and lead pipelines.",
-      responsibilities: ["Plan and execute Google Ads campaigns", "A/B test ad copies and landing pages", "Configure GTM conversion tracking"],
-      requirements: ["2+ years running paid Google campaigns", "Strong analytical skills", "Google Ads certified"],
-    },
-    {
-      id: "uiux-des",
-      desig: "Design",
-      title: "Senior UI/UX & Brand Designer",
-      city: "Lucknow / Remote",
-      job_type: "Full Time",
-      work_mode: "Hybrid",
-      about_role:
-        "Create captivating digital brand systems, pixel-perfect Figma prototypes, and conversion-focused visual assets for global clients.",
-      responsibilities: ["Design high-converting Figma prototypes", "Establish modern design systems", "Create ad and social media visual assets"],
-      requirements: ["2+ years product / UI design", "Expertise in Figma & Adobe Suite", "Strong interactive portfolio"],
-    },
-  ];
-
   // Fetch jobs dynamically from Admin/Backend API
   useEffect(() => {
     const fetchCareers = async () => {
       try {
         setLoading(true);
-        const res = await axios.get("/api/getcareer");
+        const res = await axios.get(`/api/getcareer?t=${Date.now()}`, {
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+          },
+        });
         const list = res.data?.data || res.data || [];
-        if (Array.isArray(list) && list.length > 0) {
+        if (Array.isArray(list)) {
           setJobs(list);
         } else {
-          setJobs(fallbackJobs);
+          setJobs([]);
         }
       } catch (err) {
         console.error("Error fetching careers:", err);
-        setJobs(fallbackJobs);
+        setJobs([]);
       } finally {
         setLoading(false);
       }

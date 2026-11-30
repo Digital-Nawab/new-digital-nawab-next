@@ -14,34 +14,6 @@ import {
 } from "lucide-react";
 import { Carousel } from "@/components/ui/apple-cards-carousel";
 
-// Fallback verified team members from API in case network is slow or offline
-const defaultTeam = [
-  {
-    id: 4,
-    name: "Navyanshi Gulati",
-    designation: "Junior Social Media Manager",
-    image: "/assets/images/our_team/1759126276_68da2304df5ca.webp",
-    rawImg: "assets/images/our_team/1759126276_68da2304df5ca.webp",
-    joining_date: "2025-07-11",
-  },
-  {
-    id: 6,
-    name: "Tanu Kashyap",
-    designation: "Junior Web Developer",
-    image: "/assets/images/our_team/1759129939_68da315325e80.webp",
-    rawImg: "assets/images/our_team/1759129939_68da315325e80.webp",
-    joining_date: "2025-09-06",
-  },
-  {
-    id: 9,
-    name: "Monika Singh",
-    designation: "Full Stack Developer",
-    image: "/assets/images/our_team/1784719423_6a60a83fd16e0.webp",
-    rawImg: "assets/images/our_team/1784719423_6a60a83fd16e0.webp",
-    joining_date: "2026-07-22",
-  },
-];
-
 const resolveTeamImg = (img) => {
   if (!img) return "/assets/logo.png";
   if (img.startsWith("http://") || img.startsWith("https://")) {
@@ -57,7 +29,7 @@ const TeamMemberCard = ({ member }) => {
     : "2025";
 
   return (
-    <div className="w-[300px] sm:w-[340px] md:w-[360px] lg:w-[375px] h-full group relative rounded-3xl p-6 sm:p-7 bg-white border border-gray-200/90 shadow-lg hover:shadow-2xl hover:border-purple-400 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+    <div className="w-[280px] xs:w-[300px] sm:w-[340px] md:w-[360px] lg:w-[375px] h-full group relative rounded-3xl p-6 sm:p-7 bg-white border border-gray-200/90 shadow-lg hover:shadow-2xl hover:border-purple-400 transition-all duration-300 flex flex-col justify-between overflow-hidden">
       {/* Top accent light on hover */}
       <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#C73673] via-[#8F5AFF] to-[#00F0FF] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
@@ -132,8 +104,8 @@ const TeamMemberCard = ({ member }) => {
 };
 
 const TeamSection = () => {
-  const [teamMembers, setTeamMembers] = useState(defaultTeam);
-  const [loading, setLoading] = useState(false);
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // Fetch live team from API: /api/getourteam
   useEffect(() => {
@@ -167,9 +139,11 @@ const TeamSection = () => {
             joining_date: m.joining_date,
           }));
           setTeamMembers(mapped);
+        } else if (isMounted) {
+          setTeamMembers([]);
         }
       } catch (err) {
-        console.warn("Using default team list (API slow/offline):", err?.message);
+        console.warn("Failed to fetch live team:", err?.message);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -180,6 +154,10 @@ const TeamSection = () => {
       isMounted = false;
     };
   }, []);
+
+  if (!loading && teamMembers.length === 0) {
+    return null;
+  }
 
   const cards = teamMembers.map((member, index) => (
     <TeamMemberCard key={member.id || index} member={member} />

@@ -3,6 +3,17 @@ import { query, queryOne, insert, update, deleteById } from '../database/db.js';
 import { getAuthUser } from '../middleware/auth.js';
 import { saveUploadFile, deleteUploadedFile } from './upload.js';
 
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+  'Pragma': 'no-cache',
+  'Expires': '0',
+};
+
+function jsonResponse(data, init = {}) {
+  const headers = { ...NO_CACHE_HEADERS, ...(init.headers || {}) };
+  return NextResponse.json(data, { ...init, headers });
+}
+
 /**
  * Creates standardized Next.js route handlers for CRUD on a table.
  */
@@ -22,13 +33,13 @@ export function createCrudHandlers(options) {
   async function checkPermission(req) {
     const user = await getAuthUser(req);
     if (!user) {
-      return { allowed: false, response: NextResponse.json({ status: false, message: 'Unauthenticated' }, { status: 401 }) };
+      return { allowed: false, response: jsonResponse({ status: false, message: 'Unauthenticated' }, { status: 401 }) };
     }
     const isAdmin = user.roles.includes('admin') || user.roles.includes('Super Admin');
     if (!isAdmin && allowedRoles.length > 0) {
       const hasRole = allowedRoles.some((r) => user.roles.includes(r));
       if (!hasRole) {
-        return { allowed: false, response: NextResponse.json({ status: false, message: 'Forbidden' }, { status: 403 }) };
+        return { allowed: false, response: jsonResponse({ status: false, message: 'Forbidden' }, { status: 403 }) };
       }
     }
     return { allowed: true, user };
@@ -58,13 +69,13 @@ export function createCrudHandlers(options) {
       if (!auth.allowed) return auth.response;
 
       const items = await query(`SELECT * FROM \`${table}\` ORDER BY ${orderBy}`);
-      return NextResponse.json({
+      return jsonResponse({
         status: true,
         data: items.map(parseItem),
       });
     } catch (error) {
       console.error(`GET ${table} error:`, error);
-      return NextResponse.json({ status: false, message: error.message }, { status: 500 });
+      return jsonResponse({ status: false, message: error.message }, { status: 500 });
     }
   };
 
@@ -107,14 +118,14 @@ export function createCrudHandlers(options) {
       const newId = await insert(table, data);
       const createdItem = await queryOne(`SELECT * FROM \`${table}\` WHERE \`${primaryKey}\` = ?`, [newId]);
 
-      return NextResponse.json({
+      return jsonResponse({
         status: true,
         message: `${table} created successfully`,
         data: parseItem(createdItem),
       });
     } catch (error) {
       console.error(`POST ${table} error:`, error);
-      return NextResponse.json({ status: false, message: error.message }, { status: 500 });
+      return jsonResponse({ status: false, message: error.message }, { status: 500 });
     }
   };
 
@@ -139,13 +150,13 @@ export function createCrudItemHandlers(options) {
   async function checkPermission(req) {
     const user = await getAuthUser(req);
     if (!user) {
-      return { allowed: false, response: NextResponse.json({ status: false, message: 'Unauthenticated' }, { status: 401 }) };
+      return { allowed: false, response: jsonResponse({ status: false, message: 'Unauthenticated' }, { status: 401 }) };
     }
     const isAdmin = user.roles.includes('admin') || user.roles.includes('Super Admin');
     if (!isAdmin && allowedRoles.length > 0) {
       const hasRole = allowedRoles.some((r) => user.roles.includes(r));
       if (!hasRole) {
-        return { allowed: false, response: NextResponse.json({ status: false, message: 'Forbidden' }, { status: 403 }) };
+        return { allowed: false, response: jsonResponse({ status: false, message: 'Forbidden' }, { status: 403 }) };
       }
     }
     return { allowed: true, user };
@@ -179,13 +190,13 @@ export function createCrudItemHandlers(options) {
 
       const item = await queryOne(`SELECT * FROM \`${table}\` WHERE \`${primaryKey}\` = ?`, [id]);
       if (!item) {
-        return NextResponse.json({ status: false, message: 'Not found' }, { status: 404 });
+        return jsonResponse({ status: false, message: 'Not found' }, { status: 404 });
       }
 
-      return NextResponse.json({ status: true, data: parseItem(item) });
+      return jsonResponse({ status: true, data: parseItem(item) });
     } catch (error) {
       console.error(`GET single ${table} error:`, error);
-      return NextResponse.json({ status: false, message: error.message }, { status: 500 });
+      return jsonResponse({ status: false, message: error.message }, { status: 500 });
     }
   };
 
@@ -200,7 +211,7 @@ export function createCrudItemHandlers(options) {
 
       const existing = await queryOne(`SELECT * FROM \`${table}\` WHERE \`${primaryKey}\` = ?`, [id]);
       if (!existing) {
-        return NextResponse.json({ status: false, message: 'Not found' }, { status: 404 });
+        return jsonResponse({ status: false, message: 'Not found' }, { status: 404 });
       }
 
       let data = {};
@@ -240,14 +251,14 @@ export function createCrudItemHandlers(options) {
       await update(table, data, `\`${primaryKey}\` = ?`, [id]);
       const updatedItem = await queryOne(`SELECT * FROM \`${table}\` WHERE \`${primaryKey}\` = ?`, [id]);
 
-      return NextResponse.json({
+      return jsonResponse({
         status: true,
         message: `${table} updated successfully`,
         data: parseItem(updatedItem),
       });
     } catch (error) {
       console.error(`PUT ${table} error:`, error);
-      return NextResponse.json({ status: false, message: error.message }, { status: 500 });
+      return jsonResponse({ status: false, message: error.message }, { status: 500 });
     }
   };
 
@@ -262,7 +273,7 @@ export function createCrudItemHandlers(options) {
 
       const existing = await queryOne(`SELECT * FROM \`${table}\` WHERE \`${primaryKey}\` = ?`, [id]);
       if (!existing) {
-        return NextResponse.json({ status: false, message: 'Not found' }, { status: 404 });
+        return jsonResponse({ status: false, message: 'Not found' }, { status: 404 });
       }
 
       // Clean up files
@@ -275,13 +286,13 @@ export function createCrudItemHandlers(options) {
       await deleteById(table, id, primaryKey);
       await afterDelete(existing);
 
-      return NextResponse.json({
+      return jsonResponse({
         status: true,
         message: `${table} deleted successfully`,
       });
     } catch (error) {
       console.error(`DELETE ${table} error:`, error);
-      return NextResponse.json({ status: false, message: error.message }, { status: 500 });
+      return jsonResponse({ status: false, message: error.message }, { status: 500 });
     }
   };
 

@@ -37,6 +37,23 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, no-cache, must-revalidate, proxy-revalidate",
+          },
+          {
+            key: "Pragma",
+            value: "no-cache",
+          },
+          {
+            key: "Expires",
+            value: "0",
+          },
+        ],
+      },
+      {
         source: "/:all*(svg|jpg|jpeg|png|webp|avif|ico|woff|woff2|otf|ttf)",
         headers: [
           {
@@ -61,6 +78,16 @@ const nextConfig = {
       {
         source: "/package",
         destination: "/packages",
+        permanent: true,
+      },
+      {
+        source: "/ecommerce-marketing",
+        destination: "/service/ecommerce-marketing",
+        permanent: true,
+      },
+      {
+        source: "/mobile-application-development",
+        destination: "/service/mobile-application-development",
         permanent: true,
       },
     ];
