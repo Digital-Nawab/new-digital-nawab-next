@@ -3,6 +3,7 @@ import axios from "axios";
 import { Zap, Sparkles, Target, Compass, Link } from "lucide-react";
 import Image from "next/image";
 import ContactPopup from "../ContactPopup";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 const LogoDesignSection = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [hoveredLogo, setHoveredLogo] = useState(null);
@@ -271,7 +272,7 @@ const LogoDesignSection = () => {
           category: "general",
           type: "Symbol",
           height: "h-48",
-          img: `https://dashboard.digitalnawab.com/${logo.img}`,
+          img: resolveAssetUrl(logo.img),
           url: logo.url,
         }));
 

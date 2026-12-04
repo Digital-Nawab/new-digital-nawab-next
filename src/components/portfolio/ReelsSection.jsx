@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import ContactPopup from "../ContactPopup";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const ReelsSection = ({ reels }) => {
   const [hoveredReel, setHoveredReel] = useState(null);
@@ -164,7 +165,7 @@ const ReelsSection = ({ reels }) => {
                   ref={(el) => {
                     if (el) videoRefs.current[reel.id] = el;
                   }}
-                  src={`https://dashboard.digitalnawab.com/${reel.video}`}
+                  src={resolveAssetUrl(reel.video)}
                   className="w-full h-full object-cover"
                   muted={isMuted[reel.id] !== false}
                   loop

@@ -75,7 +75,7 @@ const AuditForm = () => {
               <img loading="lazy" decoding="async"
                 src="/assets/images/audit.png"
                 className="w-full rounded-2xl"
-                alt=""
+                alt="Free SEO Website Audit Report"
               />
             </div>
             <div className=" mx-auto flex flex-col justify-center ">

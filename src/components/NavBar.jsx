@@ -168,6 +168,11 @@ const NavBar = () => {
                     <ActiveLink href="/portfolio">Portfolio</ActiveLink>
                   </li>
 
+                  {/* Gallery */}
+                  <li>
+                    <ActiveLink href="/gallery">Gallery</ActiveLink>
+                  </li>
+
                   {/* Package */}
                   <li>
                     <ActiveLink href="/packages">Packages</ActiveLink>

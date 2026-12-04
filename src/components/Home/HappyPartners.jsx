@@ -20,23 +20,23 @@ const HappyPartners = () => {
           {/* Row 1 */}
           <div className="flex justify-center items-center flex-wrap gap-8 sm:gap-12 lg:gap-20">
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/6.webp"
-              alt="EQ"
+              src="/assets/images/clients/6.webp"
+              alt="EQ Client Partner Logo"
               className="h-14 sm:h-16 lg:h-20 object-contain"
             />
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/7.webp"
-              alt="Webexcellis"
+              src="/assets/images/clients/7.webp"
+              alt="Webexcellis Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/8.webp"
-              alt="Bring"
+              src="/assets/images/clients/8.webp"
+              alt="Bring Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/9.webp"
-              alt="S"
+              src="/assets/images/clients/9.webp"
+              alt="Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
           </div>
@@ -44,23 +44,23 @@ const HappyPartners = () => {
           {/* Row 2 */}
           <div className="flex justify-center items-center flex-wrap gap-8 sm:gap-12 lg:gap-20">
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/2.webp"
-              alt="JGM"
+              src="/assets/images/clients/2.webp"
+              alt="JGM Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/3.webp"
-              alt="The Tailors"
+              src="/assets/images/clients/3.webp"
+              alt="The Tailors Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/4.webp"
-              alt="Niransoft"
+              src="/assets/images/clients/4.webp"
+              alt="Niransoft Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/5.webp"
-              alt="Robox"
+              src="/assets/images/clients/5.webp"
+              alt="Robox Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
           </div>
@@ -68,8 +68,8 @@ const HappyPartners = () => {
           {/* Centered logo */}
           <div className="flex justify-center">
             <img loading="lazy" decoding="async"
-              src="./assets/images/clients/1.webp"
-              alt="A1"
+              src="/assets/images/clients/1.webp"
+              alt="A1 Client Partner Logo"
               className="h-12 sm:h-14 lg:h-16 object-contain"
             />
           </div>

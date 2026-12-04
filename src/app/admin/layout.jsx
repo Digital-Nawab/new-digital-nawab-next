@@ -19,6 +19,7 @@ import {
   PanelLeft,
   Loader2,
   LayoutDashboard,
+  Images,
 } from 'lucide-react';
 
 // Exact 7 Navigation Groups with Parent Icons
@@ -37,6 +38,7 @@ const navSections = [
       { title: 'Our Team', url: '/admin/our-team', icon: BookOpen },
       { title: 'Our Packages', url: '/admin/packages', icon: BookOpen },
       { title: 'Our Projects', url: '/admin/projects', icon: BookOpen },
+      { title: 'Gallery', url: '/admin/gallery', icon: Images },
     ],
   },
   {

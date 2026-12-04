@@ -16,6 +16,7 @@ import {
   ChevronRight
 } from "lucide-react";
 import ContactPopup from "../ContactPopup";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const DigitalNawabSections = () => {
   const [benefits, setBenefits] = useState([]);
@@ -54,9 +55,7 @@ const DigitalNawabSections = () => {
                 "from-pink-600 to-rose-600",
                 "from-emerald-600 to-teal-600",
               ][idx % 4],
-              image: item.image?.startsWith("http")
-                ? item.image
-                : `https://dashboard.digitalnawab.com/${item.image}`,
+              image: resolveAssetUrl(item.image),
             };
           });
 

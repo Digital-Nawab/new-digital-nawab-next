@@ -115,6 +115,14 @@ const Footer = () => {
                 </li>
                 <li>
                   <Link
+                    href="/gallery"
+                    className="text-gray-300 hover:text-white transition-colors"
+                  >
+                    Gallery
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/blog"
                     className="text-gray-300 hover:text-white transition-colors"
                   >
@@ -176,8 +184,8 @@ const Footer = () => {
                   <div className="w-6 h-6 bg-[#b7337c] rounded-full flex items-center justify-center mr-3 flex-shrink-0">
                     <Phone className="text-black w-3 h-3" />
                   </div>
-                  <a href="tel:08860757649" className="text-gray-300 hover:text-white">
-                    088607 57649
+                  <a href="tel:+919936663337" className="text-gray-300 hover:text-white">
+                   +91 9936663337
                   </a>
                 </div>
 

@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { ThreeDMarquee } from "@/components/ui/3d-marquee";
 import WaveyPattern from "../../components/WaveyPattern";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 export function ThreeDMarqueeDemoSecond() {
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const baseUrl = 'https://dashboard.digitalnawab.com/';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -23,7 +23,7 @@ export function ThreeDMarqueeDemoSecond() {
         };
 
         const response = await axios.request(config);
-        const imageUrls = response.data.data.map((item) => `${baseUrl}${item.image}`);
+        const imageUrls = response.data.data.map((item) => resolveAssetUrl(item.image));
         setImages(imageUrls);
         setLoading(false);
       } catch (error) {

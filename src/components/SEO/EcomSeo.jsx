@@ -4,6 +4,7 @@ import Image from 'next/image'
 import React , { useEffect, useState } from "react";
 import { motion } from "framer-motion"; // For animations (Aceternity UI often uses Framer Motion)
 import { Button } from "@/components/ui/button"; // Shadcn Button component
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const SeoPlanningProcess = () => {
   const [steps, setSteps] = useState([]);
@@ -15,9 +16,7 @@ const SeoPlanningProcess = () => {
           if (result?.data) {
             const formatted = result.data.map((item, index) => ({
               id: item.id,
-              image: item.image?.startsWith("http")
-                ? item.image
-                : `https://dashboard.digitalnawab.com/${item.image}`,
+              image: resolveAssetUrl(item.image),
               title: item.heading,
               description: item.description,
             }));

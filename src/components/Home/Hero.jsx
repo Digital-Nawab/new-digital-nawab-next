@@ -4,6 +4,7 @@ import PhotoCards from "./PhotoCards";
 import { MacbookScroll } from "@/components/ui/macbook-scroll";
 import { cn } from "@/lib/utils";
 import axios from "axios";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const HeroSection = () => {
   const [Hero, setHero] = useState({ mobile: "", desktop: "" });
@@ -71,7 +72,7 @@ const HeroSection = () => {
                   {/* <Badge className="h-10 w-10 transform -rotate-12" /> */}
                 </a>
               }
-              src={Hero.desktop ? `https://dashboard.digitalnawab.com/${Hero.desktop}` : "/assets/images/bg/video.webm"}
+              src={Hero.desktop ? resolveAssetUrl(Hero.desktop, "/assets/images/bg/video.webm") : "/assets/images/bg/video.webm"}
               showGradient={false}
             />
           </div>
@@ -80,7 +81,7 @@ const HeroSection = () => {
 
       <div className="lg:hidden block">
         <video
-          src={Hero.mobile ? `https://dashboard.digitalnawab.com/${Hero.mobile}` : "/assets/logo/hero1.webm"}
+          src={Hero.mobile ? resolveAssetUrl(Hero.mobile, "/assets/logo/hero1.webm") : "/assets/logo/hero1.webm"}
           fetchPriority="high"
           muted
           autoPlay

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 import {
   Search,
   Target,
@@ -379,11 +380,7 @@ const formatApiData = (rawList) => {
     const heading = item.heading || `SEO Service ${index + 1}`;
     const meta = getServiceMeta(heading, index);
     const rawImg = item.image || "";
-    const image = rawImg.startsWith("http")
-      ? rawImg
-      : rawImg
-      ? `https://dashboard.digitalnawab.com/${encodeURI(rawImg)}`
-      : "https://dashboard.digitalnawab.com/assets/images/seo/SEO-Consultation.webp";
+    const image = resolveAssetUrl(rawImg, "/assets/images/seo/SEO-Consultation.webp");
 
     const features = Array.isArray(item.features)
       ? item.features.filter(Boolean)
@@ -816,8 +813,7 @@ const BacklinkBuilding = () => {
                             alt={activeService.title}
                             className="w-full h-full object-contain rounded-xl transition-transform duration-500 group-hover:scale-105"
                             onError={(e) => {
-                              e.currentTarget.src =
-                                "https://dashboard.digitalnawab.com/assets/images/seo/SEO-Consultation.webp";
+                              e.currentTarget.src = "/assets/images/seo/SEO-Consultation.webp";
                             }}
                           />
 
@@ -864,8 +860,7 @@ const BacklinkBuilding = () => {
                       alt={srv.title}
                       className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                       onError={(e) => {
-                        e.currentTarget.src =
-                          "https://dashboard.digitalnawab.com/assets/images/seo/SEO-Consultation.webp";
+                        e.currentTarget.src = "/assets/images/seo/SEO-Consultation.webp";
                       }}
                     />
 

@@ -1,3 +1,6 @@
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 import JobDetailPageClient from "./JobDetailPageClient";
 import { getCareerById } from "@/../backend/services/pageService.js";
 import { getPageMeta } from '@/lib/getPageMeta';
@@ -15,44 +18,39 @@ export async function generateMetadata({ params }) {
     const job = await getCareerById(slug);
 
     if (!job) {
-      return {
-        title: "",
-        description: "",
-      };
+      return {};
     }
 
+    const title = job.title || job.desig || undefined;
+    const description = job.about_role?.slice(0, 160) || undefined;
+
     return {
-      title: job.title || job.desig,
-      description:
-        job.about_role?.slice(0, 160) ||
-        `Apply now for ${job.desig} at Digital Nawab in ${job.city}.`,
+      ...(title ? { title } : {}),
+      ...(description ? { description } : {}),
       alternates: {
         canonical: `https://www.digitalnawab.com/job-detail/${slug}`,
       },
-      openGraph: {
-        title: job.title || job.desig,
-        description:
-          job.about_role?.slice(0, 160) ||
-          `Apply now for ${job.desig} at Digital Nawab in ${job.city}.`,
-        url: `https://www.digitalnawab.com/job-detail/${slug}`,
-        type: "website",
-        locale: "en_US",
-        siteName: "Digital Nawab",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: job.title || job.desig,
-        description:
-          job.about_role?.slice(0, 160) ||
-          `Apply now for ${job.desig} at Digital Nawab in ${job.city}.`,
-      },
+      ...(title || description
+        ? {
+            openGraph: {
+              ...(title ? { title } : {}),
+              ...(description ? { description } : {}),
+              url: `https://www.digitalnawab.com/job-detail/${slug}`,
+              type: "website",
+              locale: "en_US",
+              siteName: "Digital Nawab",
+            },
+            twitter: {
+              card: "summary_large_image",
+              ...(title ? { title } : {}),
+              ...(description ? { description } : {}),
+            },
+          }
+        : {}),
     };
   } catch (err) {
     console.error("Error fetching job metadata:", err);
-    return {
-      title: "Career Opportunities | Digital Nawab",
-      description: "Explore exciting job opportunities at Digital Nawab.",
-    };
+    return {};
   }
 }
 

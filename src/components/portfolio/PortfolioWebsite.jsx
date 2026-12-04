@@ -1,5 +1,6 @@
 import React from "react";
 import { ExternalLink, Play, Pause } from "lucide-react";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const PortfolioSection = ({ projects }) => {
   const [playingVideo, setPlayingVideo] = React.useState(null);
@@ -40,7 +41,7 @@ const PortfolioSection = ({ projects }) => {
               <div className="relative h-48 bg-gray-100 overflow-hidden">
                 <video
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  poster={project.image}
+                  poster={resolveAssetUrl(project.image)}
                   preload="metadata"
                   muted
                   loop
@@ -49,7 +50,7 @@ const PortfolioSection = ({ projects }) => {
                   onPause={() => handleVideoPause(project.id)}
                 >
                   <source
-                    src={`https://dashboard.digitalnawab.com/${project.video}`}
+                    src={resolveAssetUrl(project.video)}
                     type="video/mp4"
                   />
                   Your browser does not support the video tag.

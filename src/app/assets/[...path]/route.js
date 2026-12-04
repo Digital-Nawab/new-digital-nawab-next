@@ -26,26 +26,44 @@ export async function GET(req, { params }) {
       return new NextResponse('Asset not found', { status: 404 });
     }
 
-    // Sanitize path against directory traversal
-    const safeParts = pathParts.map((p) => p.replace(/[^a-zA-Z0-9_\-\.]/g, ''));
+    // Decode URI segments and guard against path traversal while preserving exact filenames (spaces, &, etc.)
+    const safeParts = pathParts.map((p) => {
+      try {
+        return decodeURIComponent(p);
+      } catch {
+        return p;
+      }
+    });
+
+    if (
+      safeParts.some(
+        (p) => !p || p === '.' || p === '..' || p.includes('/') || p.includes('\\') || p.includes('\0')
+      )
+    ) {
+      return new NextResponse('Invalid asset path', { status: 400 });
+    }
+
     const safePath = safeParts.join('/');
     const fileName = safeParts[safeParts.length - 1];
 
-    const publicAssetsDir = path.join(process.cwd(), 'public', 'assets');
-    const primaryCandidate = path.join(publicAssetsDir, safePath);
+    const publicAssetsDir = path.resolve(process.cwd(), 'public', 'assets');
+    const primaryCandidate = path.resolve(publicAssetsDir, ...safeParts);
 
     const candidates = [primaryCandidate];
 
     // Handle cross-folder resolution for team images (team vs our_team)
     if (safePath.startsWith('images/team/')) {
-      candidates.push(path.join(publicAssetsDir, 'images', 'our_team', fileName));
-      candidates.push(path.join(publicAssetsDir, 'images', fileName));
+      candidates.push(path.resolve(publicAssetsDir, 'images', 'our_team', fileName));
+      candidates.push(path.resolve(publicAssetsDir, 'images', fileName));
     } else if (safePath.startsWith('images/our_team/')) {
-      candidates.push(path.join(publicAssetsDir, 'images', 'team', fileName));
-      candidates.push(path.join(publicAssetsDir, 'images', fileName));
+      candidates.push(path.resolve(publicAssetsDir, 'images', 'team', fileName));
+      candidates.push(path.resolve(publicAssetsDir, 'images', fileName));
     }
 
     for (const candidate of candidates) {
+      if (!candidate.startsWith(publicAssetsDir + path.sep)) {
+        continue;
+      }
       if (fs.existsSync(candidate)) {
         const stat = fs.statSync(candidate);
         if (stat.isFile()) {
@@ -66,13 +84,15 @@ export async function GET(req, { params }) {
     }
 
     // Remote fallback to dashboard.digitalnawab.com for legacy uploaded assets
+    const encodedSafePath = safeParts.map((p) => encodeURIComponent(p)).join('/');
+    const encodedFileName = encodeURIComponent(fileName);
     const remoteUrls = [
-      `https://dashboard.digitalnawab.com/assets/${safePath}`,
+      `https://dashboard.digitalnawab.com/assets/${encodedSafePath}`,
     ];
     if (safePath.startsWith('images/team/')) {
-      remoteUrls.push(`https://dashboard.digitalnawab.com/assets/images/our_team/${fileName}`);
+      remoteUrls.push(`https://dashboard.digitalnawab.com/assets/images/our_team/${encodedFileName}`);
     } else if (safePath.startsWith('images/our_team/')) {
-      remoteUrls.push(`https://dashboard.digitalnawab.com/assets/images/team/${fileName}`);
+      remoteUrls.push(`https://dashboard.digitalnawab.com/assets/images/team/${encodedFileName}`);
     }
 
     for (const remoteUrl of remoteUrls) {

@@ -11,6 +11,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import ContactPopup from "../ContactPopup";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const WhySeoUs = () => {
   const [seoData, setSeoData] = useState({
@@ -40,11 +41,10 @@ const WhySeoUs = () => {
     fetchSeoData();
   }, []);
 
-  const imageUrl = seoData?.image
-    ? seoData.image.startsWith("http")
-      ? seoData.image
-      : `https://dashboard.digitalnawab.com/${seoData.image}`
-    : "https://dashboard.digitalnawab.com/assets/images/seo/SEO-Consultation.webp";
+  const imageUrl = resolveAssetUrl(
+    seoData?.image,
+    "/assets/images/seo/SEO-Consultation.webp"
+  );
 
   const keyPillars = [
     {

@@ -330,11 +330,15 @@ export const BlurImage = ({
   src,
   className,
   alt,
+  fill: _fill,
+  blurDataURL: _blurDataURL,
   ...rest
 }) => {
   const [isLoading, setLoading] = useState(true);
   return (
-    <img loading="lazy" decoding="async"
+    <img
+      loading="lazy"
+      decoding="async"
       className={cn(
         "h-full w-full transition duration-300",
         isLoading ? "blur-sm" : "blur-0",
@@ -344,10 +348,7 @@ export const BlurImage = ({
       src={src}
       width={width}
       height={height}
-      loading="lazy"
-      decoding="async"
-      blurDataURL={typeof src === "string" ? src : undefined}
-      alt={alt ? alt : "Background of a beautiful view"}
+      alt={alt || "Digital Nawab Showcase"}
       {...rest} />
   );
 };

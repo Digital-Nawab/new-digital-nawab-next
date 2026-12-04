@@ -3,6 +3,7 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ['mysql2', 'bcryptjs'],
   images: {
     formats: ["image/avif", "image/webp"],

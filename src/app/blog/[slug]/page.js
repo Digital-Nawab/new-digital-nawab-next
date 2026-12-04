@@ -1,3 +1,6 @@
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 import BlogDetailPageClient from "./BlogDetailPageClient";
 import { getBlogByUrl, getRecentBlogs } from "@/../backend/services/pageService.js";
 import { getPageMeta } from '@/lib/getPageMeta';
@@ -17,58 +20,65 @@ export async function generateMetadata({ params }) {
     const data = await getBlogByUrl(slug);
 
     if (!data) {
-      return {
-        title: "",
-        description: "",
-      };
+      return {};
     }
 
-    const bannerUrl = data.banner_img
-      ? `/${data.banner_img.replace(/^\/+/, "")}`
-      : "/images/fallback.jpg";
+    const rawBanner = data.banner_img || data.card_img;
+    const bannerUrl = rawBanner
+      ? rawBanner.startsWith("http")
+        ? rawBanner
+        : `https://www.digitalnawab.com/${rawBanner.replace(/^\/+/, "")}`
+      : null;
+
+    const title = data.meta_key || data.title || undefined;
+    const description =
+      data.meta_desc ||
+      (data.description
+        ? data.description.replace(/<[^>]+>/g, "").slice(0, 160)
+        : undefined);
+    const keywords = Array.isArray(data.keyword)
+      ? data.keyword.filter(Boolean).join(", ")
+      : typeof data.keyword === "string" && data.keyword.trim()
+      ? data.keyword
+      : undefined;
 
     return {
-      title: data.meta_key || data.title,
-      description:
-        data.meta_desc ||
-        (data.description
-          ? data.description.replace(/<[^>]+>/g, "").slice(0, 160)
-          : ""),
-      keywords: Array.isArray(data.keyword)
-        ? data.keyword.filter(Boolean).join(", ")
-        : "",
+      ...(title ? { title } : {}),
+      ...(description ? { description } : {}),
+      ...(keywords ? { keywords } : {}),
       alternates: {
         canonical: `https://www.digitalnawab.com/blog/${data.url}`,
       },
       openGraph: {
-        title: data.meta_key || data.title,
-        description: data.meta_desc,
+        ...(title ? { title } : {}),
+        ...(description ? { description } : {}),
         url: `https://www.digitalnawab.com/blog/${data.url}`,
         type: "article",
-        authors: [data.author],
-        publishedTime: data.published,
-        images: [
-          {
-            url: bannerUrl,
-            width: 1200,
-            height: 600,
-            alt: data.meta_key || data.title,
-          },
-        ],
+        ...(data.author ? { authors: [data.author] } : {}),
+        ...(data.published ? { publishedTime: data.published } : {}),
+        ...(bannerUrl
+          ? {
+              images: [
+                {
+                  url: bannerUrl,
+                  width: 1200,
+                  height: 600,
+                  ...(title ? { alt: title } : {}),
+                },
+              ],
+            }
+          : {}),
       },
       twitter: {
         card: "summary_large_image",
-        title: data.meta_key || data.title,
-        description: data.meta_desc,
-        images: [bannerUrl],
+        ...(title ? { title } : {}),
+        ...(description ? { description } : {}),
+        ...(bannerUrl ? { images: [bannerUrl] } : {}),
       },
     };
   } catch (error) {
     console.error("Failed to fetch blog metadata:", error);
-    return {
-      title: "Blog | Digital Nawab",
-      description: "Read the latest blogs from Digital Nawab.",
-    };
+    return {};
   }
 }
 

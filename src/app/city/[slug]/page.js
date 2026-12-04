@@ -19,20 +19,12 @@ export async function generateMetadata({ params }) {
   const city = data?.city;
 
   if (!city) {
-    return {
-      title: "",
-      description: "",
-    };
+    return {};
   }
 
   return {
-    title:
-      city.meta_title ||
-      `Best Digital Marketing Company in ${city.name} | SEO, PPC & Web Solutions`,
-    description:
-      city.meta_description ||
-      city.description ||
-      `Digital Nawab delivers results-driven digital marketing in ${city.name}. Boost your online visibility with expert SEO, PPC, and web development.`,
+    ...(city.meta_title ? { title: city.meta_title } : {}),
+    ...(city.meta_description ? { description: city.meta_description } : {}),
     alternates: {
       canonical: `https://www.digitalnawab.com/city/${city.slug}`,
     },

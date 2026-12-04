@@ -99,8 +99,8 @@ const FooterSection = () => {
             <circle cx="150" cy="150" r="140" fill="none" stroke="#92400E" strokeWidth="10" strokeDasharray="20 20" />
           </svg>
           <img loading="lazy" decoding="async"
-            src="./assets/images/bg/man.png"
-            alt="Person pointing"
+            src="/assets/images/bg/man.png"
+            alt="Digital Marketing Strategist"
             className="w-64 md:w-80 relative z-10"
           />
         </div>

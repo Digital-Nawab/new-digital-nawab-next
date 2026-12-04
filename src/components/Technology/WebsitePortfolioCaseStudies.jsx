@@ -17,6 +17,7 @@ import {
   Globe,
 } from "lucide-react";
 import ContactPopup from "../ContactPopup";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const defaultCaseStudies = [
   {
@@ -249,19 +250,11 @@ export default function WebsitePortfolioCaseStudies() {
                         onPause={() => setPlayingVideo(null)}
                       >
                         <source
-                          src={
-                            project.video.startsWith("http")
-                              ? project.video
-                              : `https://dashboard.digitalnawab.com/${project.video}`
-                          }
+                          src={resolveAssetUrl(project.video)}
                           type="video/webm"
                         />
                         <source
-                          src={
-                            project.video.startsWith("http")
-                              ? project.video
-                              : `https://dashboard.digitalnawab.com/${project.video}`
-                          }
+                          src={resolveAssetUrl(project.video)}
                           type="video/mp4"
                         />
                       </video>

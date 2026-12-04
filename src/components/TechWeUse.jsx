@@ -4,6 +4,7 @@ import Image from 'next/image'
 import React, { useState, useEffect } from "react";
 import WaveyPattern from "./WaveyPattern";
 import useApi from "@/lib/url/useApi";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 const TechnologyCard = ({ tech }) => {
   const [error, setError] = useState(false);
 
@@ -45,7 +46,7 @@ const ToolsAndTechnologies = () => {
     ? Array.from({ length: Math.ceil(data.data.length / 8) }, (_, i) =>
         data.data.slice(i * 8, (i + 1) * 8).map((item) => ({
           name: item.heading,
-          logo: `https://dashboard.digitalnawab.com/${item.img}`,
+          logo: resolveAssetUrl(item.img),
         }))
       )
     : [];

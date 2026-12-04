@@ -41,14 +41,7 @@ export async function getPageMeta(currentPathOrUrl) {
     }
 
     if (!Array.isArray(tags) || tags.length === 0) {
-      return {
-        title: '',
-        description: '',
-        icons: {
-          icon: '/favicon.ico',
-          apple: '/favicon.png',
-        },
-      };
+      return {};
     }
 
     const targetNorm = normalizePath(currentPathOrUrl);
@@ -60,21 +53,16 @@ export async function getPageMeta(currentPathOrUrl) {
       return normalizePath(item.page_url) === targetNorm;
     });
 
-    // If no admin metadata is configured, return empty
+    // If no admin metadata is configured, return empty (no hardcoded defaults)
     if (!meta) {
-      return {
-        title: '',
-        description: '',
-        icons: {
-          icon: '/favicon.ico',
-          apple: '/favicon.png',
-        },
-      };
+      return {};
     }
 
-    const canonicalUrl = meta.page_url?.startsWith('http')
-      ? meta.page_url
-      : `https://www.digitalnawab.com${normalizePath(meta.page_url)}`;
+    const normPath = normalizePath(meta.page_url);
+    const canonicalUrl =
+      meta.page_url?.startsWith('http') && !meta.page_url.includes('localhost')
+        ? meta.page_url.trim()
+        : `https://www.digitalnawab.com${normPath === '/' ? '/' : normPath}`;
 
     let imageUrl = null;
     if (meta.image) {
@@ -83,18 +71,15 @@ export async function getPageMeta(currentPathOrUrl) {
         : `https://www.digitalnawab.com/${meta.image.replace(/^\/+/, '')}`;
     }
 
-    const metadata = {
-      title: meta.title || '',
-      description: meta.description || '',
-      icons: {
-        icon: [
-          { url: '/favicon.ico', sizes: 'any' },
-          { url: '/favicon.png', type: 'image/png' },
-        ],
-        apple: [{ url: '/favicon.png' }],
-        shortcut: ['/favicon.ico'],
-      },
-    };
+    const metadata = {};
+
+    if (meta.title) {
+      metadata.title = meta.title;
+    }
+
+    if (meta.description) {
+      metadata.description = meta.description;
+    }
 
     if (meta.keyword) {
       metadata.keywords = meta.keyword;
@@ -106,17 +91,17 @@ export async function getPageMeta(currentPathOrUrl) {
 
     if (meta.title || meta.description || imageUrl) {
       metadata.openGraph = {
-        title: meta.title || '',
-        description: meta.description || '',
-        url: canonicalUrl || '',
+        ...(meta.title ? { title: meta.title } : {}),
+        ...(meta.description ? { description: meta.description } : {}),
+        ...(canonicalUrl ? { url: canonicalUrl } : {}),
         siteName: 'Digital Nawab',
-        ...(imageUrl ? { images: [{ url: imageUrl, alt: meta.title || 'Digital Nawab' }] } : {}),
+        ...(imageUrl ? { images: [{ url: imageUrl, ...(meta.title ? { alt: meta.title } : {}) }] } : {}),
       };
 
       metadata.twitter = {
         card: 'summary_large_image',
-        title: meta.title || '',
-        description: meta.description || '',
+        ...(meta.title ? { title: meta.title } : {}),
+        ...(meta.description ? { description: meta.description } : {}),
         ...(imageUrl ? { images: [imageUrl] } : {}),
       };
     }
@@ -124,13 +109,6 @@ export async function getPageMeta(currentPathOrUrl) {
     return metadata;
   } catch (err) {
     console.error('getPageMeta error:', err);
-    return {
-      title: '',
-      description: '',
-      icons: {
-        icon: '/favicon.ico',
-        apple: '/favicon.png',
-      },
-    };
+    return {};
   }
 }

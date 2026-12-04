@@ -1,36 +1,22 @@
-"use client";
-
-import { useEffect } from "react";
-import { usePathname } from "next/navigation";
-import Script from "next/script"; 
-import Image from "next/image";
-import Link from "next/link";
-
-import NavBar from "@/components/NavBar";
-import Footer from "@/components/Footer";
-import FloatingDock from "@/components/FloatingDock";
-import AutoPopup from "@/components/AutoPopup";
-import { ThemeProvider } from "@/components/theme-provider.jsx";
+import Script from "next/script";
+import LayoutShell from "@/components/LayoutShell";
 
 import "./globals.css";
 import "./app.css";
 
+export const metadata = {
+  metadataBase: new URL("https://www.digitalnawab.com"),
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.png", type: "image/png" },
+    ],
+    apple: [{ url: "/favicon.png" }],
+    shortcut: ["/favicon.ico"],
+  },
+};
+
 export default function RootLayout({ children }) {
-  const pathname = usePathname();
-  const isAdmin = pathname?.startsWith('/admin');
-
-  useEffect(() => {
-    if (window.location.hash) {
-      const id = window.location.hash.replace("#", "");
-      const element = document.getElementById(id);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth" });
-      }
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [pathname]);
-
   return (
     <html lang="en">
       <head>
@@ -51,7 +37,9 @@ export default function RootLayout({ children }) {
           href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap"
           rel="stylesheet"
         />
-        {/* ✅ GTM Script: loads after the app becomes interactive */}
+      </head>
+      <body suppressHydrationWarning>
+        {/* GTM Script: loads after the app becomes interactive */}
         <Script
           id="gtm-script"
           strategy="afterInteractive"
@@ -65,9 +53,7 @@ export default function RootLayout({ children }) {
             `,
           }}
         />
-      </head>
-      <body suppressHydrationWarning>
-        {/* ✅ GTM NoScript fallback */}
+        {/* GTM NoScript fallback */}
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-PP86R4MT"
@@ -77,32 +63,7 @@ export default function RootLayout({ children }) {
           ></iframe>
         </noscript>
 
-        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-          {!isAdmin && (
-            <>
-              <div className="lg:block hidden">
-                <NavBar />
-              </div>
-
-              <div className="lg:hidden block">
-                {/* Your mobile header */}
-                <div className="fixed top-0 left-0 w-full z-50 flex justify-center items-center p-1">
-                  {/* ... your header code ... */}
-                </div>
-                <FloatingDock />
-              </div>
-            </>
-          )}
-
-          {children}
-
-          {!isAdmin && (
-            <>
-              <Footer />
-              <AutoPopup />
-            </>
-          )}
-        </ThemeProvider>
+        <LayoutShell>{children}</LayoutShell>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 import {
   Play,
   Tv,
@@ -46,9 +47,7 @@ const YouTubeProcessSection = () => {
             ...step,
             title: step.heading,
             description: step.description,
-            image: step.image?.startsWith("http")
-              ? step.image
-              : `https://dashboard.digitalnawab.com/${step.image}`,
+            image: resolveAssetUrl(step.image),
             features: step.features || [],
             icon: stepIcons[idx % stepIcons.length]
           }));

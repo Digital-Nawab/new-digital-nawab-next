@@ -169,6 +169,7 @@ const PPC = () => {
                   <Image
                     loading="lazy"
                     src="/assets/images/ppc.png"
+                    alt="Pay Per Click PPC Advertising Strategy"
                     width={600}
                     height={600}
                     className="rounded-2xl"

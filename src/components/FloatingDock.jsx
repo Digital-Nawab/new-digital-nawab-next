@@ -11,7 +11,7 @@ import {
   IconPhoto,
   IconMessage,
 } from "@tabler/icons-react";
-import { Contact } from "lucide-react";
+import { Contact, Images } from "lucide-react";
 import {
   Drawer,
   DrawerClose,
@@ -131,6 +131,13 @@ const FloatingDock = () => {
         <IconPhoto className="h-6 w-6 text-neutral-500 dark:text-neutral-300" />
       ),
       href: "/portfolio",
+    },
+    {
+      title: "Gallery",
+      icon: (
+        <Images className="h-6 w-6 text-neutral-500 dark:text-neutral-300" />
+      ),
+      href: "/gallery",
     },
     {
       title: "Contact",

@@ -3,60 +3,60 @@ import React from 'react';
 const RotatingCircles = () => {
   // Icon data for each circle
   const innerCircleIcons = [
-    { name: "/assets/Logos/adobe-photoshop.png" , bg: 'bg-blue-600', text: 'text-white' },
-    { name: "/assets/Logos/figma.png", bg: 'bg-purple-600', text: 'text-white' },
-    { name: "/assets/Logos/adobe-xd.png", bg: 'bg-orange-600', text: 'text-white' },
-    { name: "/assets/Logos/google-fonts-1.webp", bg: 'bg-red-500', text: 'text-white', isSpecial: true },
-    { name: "/assets/Logos/adobe-illustrator.png", bg: 'bg-pink-600', text: 'text-white' },
-    { name: "/assets/Logos/google-fonts-1.webp", bg: 'bg-red-500', text: 'text-white', isSpecial: true },
+    { name: "/assets/Logos/adobe-photoshop.png", alt: "Adobe Photoshop", bg: 'bg-blue-600', text: 'text-white' },
+    { name: "/assets/Logos/figma.png", alt: "Figma", bg: 'bg-purple-600', text: 'text-white' },
+    { name: "/assets/Logos/adobe-xd.png", alt: "Adobe XD", bg: 'bg-orange-600', text: 'text-white' },
+    { name: "/assets/Logos/google-fonts-1.webp", alt: "Google Fonts", bg: 'bg-red-500', text: 'text-white', isSpecial: true },
+    { name: "/assets/Logos/adobe-illustrator.png", alt: "Adobe Illustrator", bg: 'bg-pink-600', text: 'text-white' },
+    { name: "/assets/Logos/google-fonts-1.webp", alt: "Google Fonts", bg: 'bg-red-500', text: 'text-white', isSpecial: true },
     
   ];
 
   const technologies = [
     // Row 1
     [
-      { name: "React JS", logo: "./assets/Logos/react-js.png" },
-      { name: "Next JS", logo: "./assets/Logos/Next.js.png" },
-      { name: "Javascript", logo: "./assets/Logos/javascript.png" },
-      { name: "Typescript", logo: "./assets/Logos/typescript.png" },
-      { name: "HTML5", logo: "./assets/Logos/html-5.png" },
-      { name: "CSS3", logo: "./assets/Logos/css3.png" },
-      { name: "Shopify", logo: "./assets/Logos/shopify.png" },
-      { name: "Tailwind Css", logo: "./assets/Logos/tailwindcss-icon.png" },
+      { name: "React JS", logo: "/assets/Logos/react-js.png" },
+      { name: "Next JS", logo: "/assets/Logos/Next.js.png" },
+      { name: "Javascript", logo: "/assets/Logos/javascript.png" },
+      { name: "Typescript", logo: "/assets/Logos/typescript.png" },
+      { name: "HTML5", logo: "/assets/Logos/html-5.png" },
+      { name: "CSS3", logo: "/assets/Logos/css3.png" },
+      { name: "Shopify", logo: "/assets/Logos/shopify.png" },
+      { name: "Tailwind Css", logo: "/assets/Logos/tailwindcss-icon.png" },
     ],
     // Row 2
     [
-      { name: "jQuery", logo: "./assets/Logos/jquery.png" },
-      { name: "MongoDB", logo: "./assets/Logos/MongoDB.png" },
-      { name: "GSAP", logo: "./assets/Logos/gsap-greensock.png" },
-      { name: "WordPress", logo: "./assets/Logos/wordpress.png" },
-      { name: "GitHub", logo: "./assets/Logos/GitHub.png" },
-      { name: "PHP", logo: "./assets/Logos/php-logo.png" },
-      { name: "Laravel", logo: "./assets/Logos/Laravel.png" },
-      { name: "Aws", logo: "./assets/Logos/AWS.png" },
+      { name: "jQuery", logo: "/assets/Logos/jquery.png" },
+      { name: "MongoDB", logo: "/assets/Logos/MongoDB.png" },
+      { name: "GSAP", logo: "/assets/Logos/gsap-greensock.png" },
+      { name: "WordPress", logo: "/assets/Logos/wordpress.png" },
+      { name: "GitHub", logo: "/assets/Logos/GitHub.png" },
+      { name: "PHP", logo: "/assets/Logos/php-logo.png" },
+      { name: "Laravel", logo: "/assets/Logos/Laravel.png" },
+      { name: "Aws", logo: "/assets/Logos/AWS.png" },
     ],
     // Row 3
     [
-      { name: "Photoshop", logo: "./assets/Logos/adobe-photoshop.png" },
-      { name: "Illustrator", logo: "./assets/Logos/adobe-illustrator.png" },
-      { name: "XD", logo: "./assets/Logos/adobe-xd.png" },
-      { name: "Figma", logo: "./assets/Logos/figma.png" },
-      { name: "Google Fonts", logo: "./assets/Logos/google-fonts-1.webp" },
-      { name: "Visual Studio", logo: "./assets/Logos/vs.png" },
-      { name: "Node", logo: "./assets/Logos/Node.png" },
-      { name: "Git", logo: "./assets/Logos/Git.png" },
+      { name: "Photoshop", logo: "/assets/Logos/adobe-photoshop.png" },
+      { name: "Illustrator", logo: "/assets/Logos/adobe-illustrator.png" },
+      { name: "XD", logo: "/assets/Logos/adobe-xd.png" },
+      { name: "Figma", logo: "/assets/Logos/figma.png" },
+      { name: "Google Fonts", logo: "/assets/Logos/google-fonts-1.webp" },
+      { name: "Visual Studio", logo: "/assets/Logos/vs.png" },
+      { name: "Node", logo: "/assets/Logos/Node.png" },
+      { name: "Git", logo: "/assets/Logos/Git.png" },
     ],
   ];
 
   const outerCircleIcons = [
-    { name: "/assets/Logos/Node.png", bg: 'bg-blue-500', text: 'text-white' },
-    { name: "/assets/Logos/MongoDB.png", bg: 'bg-cyan-400', text: 'text-white', isSpecial: true },
-    { name: "/assets/Logos/php-logo.png", bg: 'bg-black', text: 'text-white' },
-    { name: "/assets/Logos/AWS.png", bg: 'bg-yellow-400', text: 'text-black' },
-    { name: "/assets/Logos/react-js.png", bg: 'bg-teal-400', text: 'text-white', isSpecial: true },
-    { name: "/assets/Logos/javascript.png", bg: 'bg-gray-800', text: 'text-white', isSpecial: true },
-    { name: "/assets/Logos/tailwindcss-icon.png", bg: 'bg-blue-700', text: 'text-white', isSpecial: true },
-    { name: "/assets/Logos/Laravel.png", bg: 'bg-green-600', text: 'text-white', isSpecial: true }
+    { name: "/assets/Logos/Node.png", alt: "Node.js", bg: 'bg-blue-500', text: 'text-white' },
+    { name: "/assets/Logos/MongoDB.png", alt: "MongoDB", bg: 'bg-cyan-400', text: 'text-white', isSpecial: true },
+    { name: "/assets/Logos/php-logo.png", alt: "PHP", bg: 'bg-black', text: 'text-white' },
+    { name: "/assets/Logos/AWS.png", alt: "AWS", bg: 'bg-yellow-400', text: 'text-black' },
+    { name: "/assets/Logos/react-js.png", alt: "React JS", bg: 'bg-teal-400', text: 'text-white', isSpecial: true },
+    { name: "/assets/Logos/javascript.png", alt: "JavaScript", bg: 'bg-gray-800', text: 'text-white', isSpecial: true },
+    { name: "/assets/Logos/tailwindcss-icon.png", alt: "Tailwind CSS", bg: 'bg-blue-700', text: 'text-white', isSpecial: true },
+    { name: "/assets/Logos/Laravel.png", alt: "Laravel", bg: 'bg-green-600', text: 'text-white', isSpecial: true }
   ];
 
   const IconCircle = ({ icon, index, total, radius, reverse = false }) => {
@@ -72,7 +72,7 @@ const RotatingCircles = () => {
           top: `calc(50% + ${y}px)`,
         }}
       >
-        <img loading="lazy" decoding="async" src={icon.name} alt="" />
+        <img loading="lazy" decoding="async" src={icon.name} alt={icon.alt || "Technology Logo"} />
       </div>
     );
   };

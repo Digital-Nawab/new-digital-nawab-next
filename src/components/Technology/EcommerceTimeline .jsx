@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShoppingCart, Smartphone, Globe, CreditCard, BarChart3, Users, Package, Zap } from 'lucide-react';
+import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const EcommerceTimeline = () => {
  const [visibleItems, setVisibleItems] = useState(new Set());
@@ -27,7 +28,7 @@ const EcommerceTimeline = () => {
             title: item.heading,
             description: item.description,
             icon: iconMap[item.tag?.toLowerCase()] || iconMap.default,
-             image: item.image ? `https://dashboard.digitalnawab.com/${item.image}` : "/fallback.jpg", 
+            image: resolveAssetUrl(item.image, "/images/fallback.jpg"),
             stats: item.label || "",
             platforms: item.skills || [],
             approach: item.approach || "Scalable solutions with modern frameworks",
