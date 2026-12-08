@@ -1,4 +1,7 @@
 User-agent: *
-Disallow: 
+Allow: /
+Disallow: /admin/
 Disallow: /cgi-bin/
+Disallow: /thank-you
+
 Sitemap: https://www.digitalnawab.com/sitemap.xml

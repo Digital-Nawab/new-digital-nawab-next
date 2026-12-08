@@ -55,6 +55,19 @@ const nextConfig = {
         ],
       },
       {
+        source: "/sitemap.xml",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+          },
+          {
+            key: "Pragma",
+            value: "no-cache",
+          },
+        ],
+      },
+      {
         source: "/:path((?!_next|api|favicon|.*\\..*).*)",
         headers: [
           {
