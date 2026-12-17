@@ -51,10 +51,23 @@ import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import ContactPopup from "@/components/ContactPopup";
 
+const PACKAGE_SERVICE_OPTIONS = [
+  "SEO Services",
+  "Local SEO",
+  "Google Ads",
+  "Meta Ads",
+  "Social Media Marketing",
+  "Website Development",
+  "Ecommerce Marketing",
+  "Graphic Design & Video Editing",
+  "Mobile App Development",
+  "Complete Digital Marketing",
+  "Custom Requirements",
+];
+
 export default function PackagesPage() {
-  // Active Package Category for Section 05 tabs ('seo', 'social', 'google-ads', 'web-dev', 'meta-ads')
+  // Active Package Category for Section 05 tabs
   const [activeCategory, setActiveCategory] = useState("seo");
-  const [currency, setCurrency] = useState("INR"); // 'INR' or 'USD'
 
   // State for active FAQ accordion (first open by default)
   const [openFaqs, setOpenFaqs] = useState({ 0: true });
@@ -64,12 +77,14 @@ export default function PackagesPage() {
     fullName: "",
     businessName: "",
     email: "",
+    countryCode: "+91",
     phone: "",
-    city: "Lucknow",
     websiteUrl: "",
+    businessLocation: "",
     budget: "",
+    adBudget: "",
+    services: [],
     requirements: "",
-    service: "",
     privacyConsent: false,
   });
 
@@ -77,26 +92,65 @@ export default function PackagesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  // Toggle FAQ / Select package and scroll to form
+  const normalizeServiceToOption = (packageName, serviceName) => {
+    if (packageName?.toLowerCase().includes("local seo")) return "Local SEO";
+    switch (serviceName) {
+      case "SEO":
+      case "SEO Packages":
+      case "SEO Services":
+        return "SEO Services";
+      case "Local SEO":
+        return "Local SEO";
+      case "Google Ads / PPC":
+      case "Google Ads Packages":
+      case "Google Ads":
+        return "Google Ads";
+      case "Meta Ads (Facebook & Instagram)":
+      case "Meta Ads Packages":
+      case "Meta Ads":
+        return "Meta Ads";
+      case "Social Media Marketing":
+      case "Social Media Packages":
+        return "Social Media Marketing";
+      case "Website Design and Development":
+      case "Website Development Packages":
+      case "Website Development":
+        return "Website Development";
+      case "Ecommerce Marketing":
+        return "Ecommerce Marketing";
+      case "Graphic Design & Branding":
+      case "Graphic Design & Video Editing":
+        return "Graphic Design & Video Editing";
+      case "Mobile App Development":
+        return "Mobile App Development";
+      case "Complete Marketing Packages":
+      case "Complete Digital Marketing":
+        return "Complete Digital Marketing";
+      default:
+        return "Custom Requirements";
+    }
+  };
+
+  // Select package and scroll to form
   const selectPackageAndEnquire = (packageName, serviceName) => {
-    let mappedService = serviceName || "";
-    if (serviceName === "SEO") mappedService = "SEO Packages";
-    else if (serviceName === "Social Media Marketing") mappedService = "Social Media Packages";
-    else if (serviceName === "Google Ads / PPC") mappedService = "Google Ads Packages";
-    else if (serviceName === "Website Design and Development") mappedService = "Website Development Packages";
-    else if (serviceName === "Meta Ads (Facebook & Instagram)") mappedService = "Meta Ads Packages";
+    const mappedOption = normalizeServiceToOption(packageName, serviceName);
+    const interestLine = `Interested in: ${packageName}`;
 
     setFormData((prev) => ({
       ...prev,
-      service: mappedService || serviceName || prev.service,
-      requirements: prev.requirements
-        ? `${prev.requirements}\nInterested in: ${packageName}`
-        : `Interested in: ${packageName}`,
+      services: prev.services.includes(mappedOption)
+        ? prev.services
+        : [...prev.services, mappedOption],
+      requirements: prev.requirements.includes(interestLine)
+        ? prev.requirements
+        : prev.requirements
+        ? `${prev.requirements}\n${interestLine}`
+        : interestLine,
     }));
-    if (formErrors.service) {
-      setFormErrors((prev) => ({ ...prev, service: "" }));
+    if (formErrors.services) {
+      setFormErrors((prev) => ({ ...prev, services: "" }));
     }
-    scrollTo("enquiry-form");
+    scrollTo("packages-contact-form");
   };
 
   const toggleFaq = (index) => {
@@ -118,33 +172,44 @@ export default function PackagesPage() {
     }
   };
 
+  const toggleServiceSelection = (serviceOption) => {
+    setFormData((prev) => {
+      const exists = prev.services.includes(serviceOption);
+      return {
+        ...prev,
+        services: exists
+          ? prev.services.filter((item) => item !== serviceOption)
+          : [...prev.services, serviceOption],
+      };
+    });
+    if (formErrors.services) {
+      setFormErrors((prev) => ({ ...prev, services: "" }));
+    }
+  };
+
   // Map service selection to admin database service_id and subservice_id
-  const getServiceMapping = (selectedServiceName) => {
-    switch (selectedServiceName) {
-      case "SEO Packages":
-      case "SEO":
+  const getServiceMapping = (selectedServices) => {
+    const primary = Array.isArray(selectedServices)
+      ? selectedServices[0] || ""
+      : selectedServices || "";
+    switch (primary) {
+      case "SEO Services":
+      case "Local SEO":
         return { service_id: 4, subservice_id: 12 };
-      case "Social Media Packages":
       case "Social Media Marketing":
-        return { service_id: 4, subservice_id: 3 };
-      case "Google Ads Packages":
-      case "Google Ads / PPC":
-        return { service_id: 5, subservice_id: 14 };
-      case "Website Development Packages":
-      case "Website Design and Development":
-        return { service_id: 6, subservice_id: 22 };
-      case "Meta Ads Packages":
-      case "Meta Ads (Facebook & Instagram)":
-        return { service_id: 4, subservice_id: 11 };
-      case "Complete Marketing Packages":
       case "Complete Digital Marketing":
         return { service_id: 4, subservice_id: 3 };
-      case "Ecommerce Marketing":
-        return { service_id: 6, subservice_id: 26 };
-      case "Lead Generation":
+      case "Meta Ads":
+        return { service_id: 4, subservice_id: 11 };
+      case "Google Ads":
         return { service_id: 5, subservice_id: 14 };
-      case "Graphic Design & Branding":
-        return { service_id: 7, subservice_id: 30 };
+      case "Website Development":
+        return { service_id: 6, subservice_id: 22 };
+      case "Ecommerce Marketing":
+      case "Mobile App Development":
+        return { service_id: 6, subservice_id: 26 };
+      case "Graphic Design & Video Editing":
+        return { service_id: 7, subservice_id: 31 };
       default:
         return { service_id: 4, subservice_id: 3 };
     }
@@ -156,20 +221,25 @@ export default function PackagesPage() {
     const errors = {};
 
     if (!formData.fullName.trim()) errors.fullName = "Full name is required";
-    if (!formData.businessName.trim())
+    if (!formData.businessName.trim()) {
       errors.businessName = "Business name is required";
+    }
     if (!formData.email.trim()) {
-      errors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      errors.email = "Email address is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       errors.email = "Please enter a valid email address";
     }
+    const phoneDigits = formData.phone.replace(/\D/g, "");
     if (!formData.phone.trim()) {
       errors.phone = "Phone number is required";
-    } else if (!/^[0-9+-\s]{10,15}$/.test(formData.phone.trim())) {
-      errors.phone = "Please enter a valid phone number (10-15 digits)";
+    } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      errors.phone = "Please enter a valid phone number (7–15 digits)";
     }
-    if (!formData.service) {
-      errors.service = "Please select a service or package";
+    if (!formData.businessLocation.trim()) {
+      errors.businessLocation = "Business location is required";
+    }
+    if (!formData.services || formData.services.length === 0) {
+      errors.services = "Please select at least one service";
     }
     if (!formData.privacyConsent) {
       errors.privacyConsent = "Please agree to the privacy policy";
@@ -177,83 +247,78 @@ export default function PackagesPage() {
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
+      toast.error("Please complete all required fields.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const { service_id, subservice_id } = getServiceMapping(formData.service);
+      const { service_id, subservice_id } = getServiceMapping(formData.services);
 
       const formattedMessage = [
-        `[Digital Marketing Package Enquiry]`,
-        `Selected Service/Package: ${formData.service}`,
-        `Business Name: ${formData.businessName}`,
-        formData.websiteUrl ? `Website: ${formData.websiteUrl}` : null,
-        formData.budget ? `Estimated Budget: ${formData.budget}` : null,
-        `City: ${formData.city?.trim() || "Lucknow"}`,
-        formData.requirements ? `Client Requirements: ${formData.requirements}` : null,
+        `Biz: ${formData.businessName.trim()}`,
+        `Services: ${formData.services.join(", ")}`,
+        formData.budget ? `Mktg: ${formData.budget}` : null,
+        formData.adBudget ? `Ads: ${formData.adBudget}` : null,
+        formData.websiteUrl.trim() ? `Web: ${formData.websiteUrl.trim()}` : null,
+        formData.requirements.trim()
+          ? `Notes: ${formData.requirements.trim()}`
+          : null,
       ]
         .filter(Boolean)
-        .join("\n");
+        .join(" | ")
+        .slice(0, 250);
 
       const payload = {
         name: formData.fullName.trim(),
         email: formData.email.trim(),
-        number: formData.phone.trim(),
-        city: formData.city?.trim() || "Lucknow",
+        number: `${formData.countryCode} ${formData.phone.trim()}`.trim(),
+        city: formData.businessLocation.trim(),
         service_id,
         subservice_id,
         message: formattedMessage,
+        source: "Packages Page",
       };
 
-      const response = await axios.post(
-        "/api/post_enquiry",
-        payload,
-        {
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await axios.post("/api/post_enquiry", payload, {
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      });
 
-      if (response.data?.status || response.status === 200) {
+      if (response.data?.status) {
         setSubmitSuccess(true);
         setFormData({
           fullName: "",
           businessName: "",
           email: "",
+          countryCode: "+91",
           phone: "",
-          city: "Lucknow",
           websiteUrl: "",
+          businessLocation: "",
           budget: "",
+          adBudget: "",
+          services: [],
           requirements: "",
-          service: "",
           privacyConsent: false,
         });
         setFormErrors({});
+        toast.success("Quotation request submitted successfully!");
         if (typeof window !== "undefined") {
           window.location.replace("/thank-you");
         }
       } else {
-        toast.error(response.data?.message || "Failed to submit enquiry. Please try again.");
+        toast.error(
+          response.data?.message || "Failed to submit enquiry. Please try again."
+        );
       }
     } catch (err) {
       console.error("Submission error:", err);
-      if (err.response?.data?.errors) {
-        const backendErrors = {};
-        const be = err.response.data.errors;
-        if (be.name) backendErrors.fullName = be.name[0];
-        if (be.email) backendErrors.email = be.email[0];
-        if (be.number) backendErrors.phone = be.number[0];
-        if (be.city) backendErrors.city = be.city[0];
-        setFormErrors(backendErrors);
-        toast.error("Please fix the highlighted errors.");
-      } else {
-        // Fallback graceful acknowledgment so user is not blocked
-        toast.success("Enquiry received! We will connect with you soon.");
-        setSubmitSuccess(true);
-      }
+      toast.error(
+        err.response?.data?.message ||
+          "Unable to submit your enquiry right now. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -270,58 +335,58 @@ export default function PackagesPage() {
   // Comparison Table Data
   const comparisonRows = [
     {
-      feature: "SEO Strategy & Roadmapping",
-      starter: "Foundational",
-      business: "Comprehensive",
-      advanced: "Full Enterprise",
+      feature: "SEO",
+      starter: "Basic SEO Scope",
+      business: "Expanded SEO",
+      advanced: "Advanced SEO",
     },
     {
-      feature: "Keyword Research & Mapping",
-      starter: "Local Focus (15–20)",
-      business: "Competitive (30–50)",
-      advanced: "Advanced National / Global",
+      feature: "Local SEO",
+      starter: "Where relevant",
+      business: "Included",
+      advanced: "Advanced",
     },
     {
-      feature: "On-Page SEO Optimization",
-      starter: "Core Web Pages",
-      business: "Expanded Architecture",
-      advanced: "Full-Funnel Site Architecture",
+      feature: "Social Media",
+      starter: "Basic Content Support",
+      business: "Regular Management",
+      advanced: "Expanded Management",
     },
     {
-      feature: "Social Media Planning",
-      starter: "1–2 Channels",
-      business: "Multi-Channel (3+ Platforms)",
-      advanced: "Omnichannel Brand Production",
+      feature: "Google Ads",
+      starter: "Optional",
+      business: "As agreed",
+      advanced: "Multi-campaign",
     },
     {
-      feature: "Paid Ads Management (PPC/Meta)",
-      starter: "Optional Add-on",
-      business: "Active Campaign Management",
-      advanced: "Multi-Platform AI Scale",
+      feature: "Meta Ads",
+      starter: "Optional",
+      business: "As agreed",
+      advanced: "Advanced Campaigns",
     },
     {
-      feature: "Content & Creative Planning",
-      starter: "Content Recommendations",
-      business: "Monthly Content Calendar",
-      advanced: "High-Converting Content Studio",
+      feature: "Content & Creatives",
+      starter: "Defined Scope",
+      business: "Expanded Scope",
+      advanced: "Custom Scope",
     },
     {
-      feature: "Lead Generation & CRO Review",
-      starter: "Basic Form Audit",
-      business: "Conversion Funnel Planning",
-      advanced: "End-to-End CRO & Retention",
+      feature: "Reporting",
+      starter: "Monthly",
+      business: "Monthly",
+      advanced: "Agreed Reporting",
     },
     {
-      feature: "Performance Reports",
-      starter: "Monthly Summary",
-      business: "Bi-Weekly Detailed Review",
-      advanced: "Weekly Live Dashboard & Review",
+      feature: "Strategy Review",
+      starter: "Periodic",
+      business: "Monthly",
+      advanced: "Regular Review",
     },
     {
-      feature: "Dedicated Strategy Review",
-      starter: "Quarterly Alignment",
-      business: "Monthly Strategy Call",
-      advanced: "Dedicated Senior Account Lead",
+      feature: "Pricing",
+      starter: "Custom Quote",
+      business: "Custom Quote",
+      advanced: "Custom Quote",
     },
   ];
 
@@ -337,15 +402,15 @@ export default function PackagesPage() {
     },
     {
       q: "Which digital marketing package is suitable for a small business?",
-      a: "For startups and small businesses, the Starter Growth package is typically optimal. It focuses on core local SEO, Google Business Profile visibility, baseline social media presence, and website performance to generate immediate local awareness on a comfortable budget.",
+      a: "For startups and small businesses, the Business Starter Plan or service-specific starter packages are typically optimal. They focus on core local SEO, Google Business Profile visibility, baseline social media presence, and website performance to generate immediate local awareness on a comfortable budget.",
     },
     {
       q: "Can I choose only SEO services?",
-      a: "Yes, absolutely. We offer dedicated, service-specific SEO packages covering technical audits, on-page optimization, content strategy, and high-authority link acquisition if organic Google rankings are your primary goal.",
+      a: "Yes, absolutely. We offer dedicated, service-specific SEO packages covering technical audits, on-page optimization, content strategy, and local or ecommerce SEO if organic Google rankings are your primary goal.",
     },
     {
       q: "Do digital marketing packages include Google Ads?",
-      a: "Our multi-channel packages (such as Business Growth and Advanced Performance) include comprehensive Google Ads management, search campaigns, and conversion tracking. We also provide standalone PPC management packages.",
+      a: "Our multi-channel packages (such as Business Growth Plan and Business Performance Plan) include Google Ads management, search campaigns, and conversion tracking. We also provide standalone Google Ads management packages.",
     },
     {
       q: "Can I customise a digital marketing package?",
@@ -373,7 +438,7 @@ export default function PackagesPage() {
     },
     {
       q: "How can I get a quotation from Digital Nawab?",
-      a: "You can submit the enquiry form below, call our team directly at 08860757649 / +91 93356 21987, or reach out via WhatsApp. Our strategists will review your website and objectives to deliver a tailored quotation.",
+      a: "You can submit the enquiry form below, call our team directly at +91 88607 57649 / +91 99366 63337, email wedigitalnawab@gmail.com, or reach out via WhatsApp. Our team will review your requirements and share a tailored quotation.",
     },
   ];
 
@@ -411,15 +476,22 @@ export default function PackagesPage() {
                 </span>
               </h1>
 
-              {/* Paragraph */}
-              <p className="text-base sm:text-lg text-gray-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
-                Choose the right digital marketing package to strengthen your
-                online presence, reach your target audience and generate
-                meaningful business enquiries. From SEO and social media
-                marketing to Google Ads and complete digital growth solutions,
-                Digital Nawab offers flexible strategies aligned with your
-                business goals.
-              </p>
+              {/* Paragraphs */}
+              <div className="space-y-3 text-base sm:text-lg text-gray-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
+                <p>
+                  Choose the right digital marketing package to improve your
+                  online visibility, reach potential customers and generate
+                  quality business enquiries. Digital Nawab offers flexible
+                  marketing solutions for startups, small businesses,
+                  established brands and growing companies across India.
+                </p>
+                <p>
+                  From SEO and Google Ads to social media marketing, website
+                  development and ecommerce growth, our packages are designed
+                  around your business objectives, target audience and marketing
+                  requirements.
+                </p>
+              </div>
 
               {/* Buttons */}
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
@@ -432,7 +504,7 @@ export default function PackagesPage() {
                 </button>
 
                 <button
-                  onClick={() => scrollTo("enquiry-form")}
+                  onClick={() => scrollTo("packages-contact-form")}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white font-semibold text-sm sm:text-base transition-all backdrop-blur-md cursor-pointer"
                 >
                   <span>Get a Free Consultation</span>
@@ -469,36 +541,36 @@ export default function PackagesPage() {
                     </span>
                   </div>
 
-                  {/* Top Stats Cards */}
-                  <div className="grid grid-cols-2 gap-3.5">
+                  {/* Top Capability Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="rounded-xl bg-white/[0.03] border border-white/5 p-4">
-                      <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
+                      <div className="flex items-center justify-between text-xs text-gray-400 mb-1.5">
                         <span>Organic Search</span>
                         <TrendingUp className="w-4 h-4 text-purple-400" />
                       </div>
-                      <div className="text-2xl font-black text-white">+245%</div>
-                      <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
-                        <span>↑ High-intent keywords</span>
+                      <div className="text-base font-bold text-white">SEO Strategy</div>
+                      <div className="text-[11px] text-purple-300 mt-1">
+                        Search visibility &amp; keyword planning
                       </div>
                     </div>
 
                     <div className="rounded-xl bg-white/[0.03] border border-white/5 p-4">
-                      <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                        <span>Paid ROI (ROAS)</span>
+                      <div className="flex items-center justify-between text-xs text-gray-400 mb-1.5">
+                        <span>Paid Advertising</span>
                         <Target className="w-4 h-4 text-orange-400" />
                       </div>
-                      <div className="text-2xl font-black text-white">4.8x</div>
-                      <div className="text-[11px] text-orange-300 mt-1 flex items-center gap-1">
-                        <span>Targeted ad spend</span>
+                      <div className="text-base font-bold text-white">Campaign Management</div>
+                      <div className="text-[11px] text-orange-300 mt-1">
+                        Targeted ad campaign execution
                       </div>
                     </div>
                   </div>
 
-                  {/* Growth Chart Simulation */}
+                  {/* Performance Tracking Chart Visual */}
                   <div className="rounded-xl bg-gradient-to-br from-purple-950/40 via-blue-950/20 to-transparent border border-white/5 p-4 space-y-3">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-gray-300">Conversion Growth Velocity</span>
-                      <span className="text-purple-400 font-mono font-bold">Q1-Q4 Scale</span>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-white">Conversion Growth</span>
+                      <span className="text-purple-300 font-medium">Performance Tracking</span>
                     </div>
                     <div className="flex items-end gap-2 h-20 pt-2">
                       {[40, 58, 48, 70, 65, 84, 76, 92, 88, 100].map((val, idx) => (
@@ -512,20 +584,15 @@ export default function PackagesPage() {
                     </div>
                   </div>
 
-                  {/* Channel Highlights */}
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs text-gray-300">
-                    <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                      <div className="font-bold text-white text-sm">SEO</div>
-                      <div className="text-[10px] text-purple-300">Page 1 Focus</div>
+                  {/* Social Media Highlight */}
+                  <div className="rounded-xl bg-white/[0.03] border border-white/5 p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs text-gray-400">Social Media</div>
+                      <div className="text-base font-bold text-white mt-0.5">Brand Visibility</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                      <div className="font-bold text-white text-sm">Google Ads</div>
-                      <div className="text-[10px] text-orange-300">Lead Funnels</div>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                      <div className="font-bold text-white text-sm">Social Media</div>
-                      <div className="text-[10px] text-blue-300">Brand Reach</div>
-                    </div>
+                    <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[11px] font-semibold text-blue-300">
+                      Multi-Platform Reach
+                    </span>
                   </div>
                 </div>
               </div>
@@ -535,10 +602,19 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 03 – TRUST HIGHLIGHTS
+          SECTION 02 – WHY CHOOSE OUR PACKAGES
       ========================================================= */}
       <section className="py-16 md:py-20 border-b border-white/5 bg-[#0a0d16]/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
+            <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
+              WHY CHOOSE OUR PACKAGES
+            </span>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
+              Digital Marketing Packages Based on Your Business Requirements
+            </h2>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               {
@@ -585,84 +661,108 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 04 – PACKAGE CATEGORIES
+          SECTION 03 – EXPLORE OUR PACKAGES
       ========================================================= */}
       <section id="package-categories" className="py-20 md:py-28 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
-              SERVICE-SPECIFIC ROADMAPS
+              EXPLORE OUR PACKAGES
             </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
-              Digital Marketing Packages Based on Your Needs
+              Explore Digital Marketing Packages
             </h2>
             <p className="text-gray-300 text-base sm:text-lg leading-relaxed">
               Explore service-specific packages designed to support different
-              business requirements, from improving search visibility to
-              generating leads and building a stronger online presence.
+              business requirements, from improving search visibility to building
+              a stronger online presence and generating enquiries.
             </p>
           </div>
 
-                              <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {[
               {
                 key: "seo",
+                targetId: "main-packages",
                 icon: Search,
-                accent: "from-blue-500/20 to-transparent",
                 borderColor: "hover:border-cyan-500/50",
                 iconColor: "text-cyan-400",
                 title: "SEO Packages",
-                desc: "Dominate search engine rankings, attract high-intent organic visitors, and establish long-term authority in your industry.",
-                ctaText: "Explore SEO Packages",
+                desc: "Improve organic search visibility, keyword rankings and relevant website traffic.",
+                ctaText: "Explore SEO Packages →",
               },
               {
                 key: "social",
+                targetId: "main-packages",
                 icon: Megaphone,
-                accent: "from-pink-500/20 to-transparent",
                 borderColor: "hover:border-pink-500/50",
                 iconColor: "text-pink-400",
-                title: "Social Media Packages",
-                desc: "Engage your audience with professional creative design, storytelling, and targeted brand visibility across Instagram, Facebook, and LinkedIn.",
-                ctaText: "Explore Social Packages",
+                title: "Social Media Marketing Packages",
+                desc: "Build brand awareness through creative content, social media management and audience engagement.",
+                ctaText: "Explore Social Media Packages →",
               },
               {
                 key: "google-ads",
+                targetId: "main-packages",
                 icon: MousePointerClick,
-                accent: "from-orange-500/20 to-transparent",
                 borderColor: "hover:border-orange-500/50",
                 iconColor: "text-orange-400",
                 title: "Google Ads Packages",
-                desc: "Capture immediate commercial demand with high-converting search ads, Google Shopping, Performance Max, and optimized PPC bidding.",
-                ctaText: "Explore Google Ads",
+                desc: "Reach potential customers through targeted search, display and shopping campaigns.",
+                ctaText: "Explore Google Ads Packages →",
               },
               {
                 key: "web-dev",
+                targetId: "main-packages",
                 icon: Laptop,
-                accent: "from-teal-500/20 to-transparent",
                 borderColor: "hover:border-teal-500/50",
                 iconColor: "text-teal-400",
                 title: "Website Development Packages",
-                desc: "Fast, responsive, conversion-engineered corporate and custom web development designed to turn website visitors into qualified enquiries.",
-                ctaText: "Explore Web Packages",
+                desc: "Build responsive, user-friendly websites designed around your business requirements.",
+                ctaText: "Explore Website Packages →",
               },
               {
                 key: "meta-ads",
+                targetId: "main-packages",
                 icon: Target,
-                accent: "from-cyan-500/20 to-transparent",
                 borderColor: "hover:border-cyan-500/50",
                 iconColor: "text-cyan-400",
                 title: "Meta Ads Packages",
-                desc: "Targeted Facebook & Instagram advertising campaigns engineered to build brand awareness, drive qualified clicks, and maximize ROAS with precision retargeting.",
-                ctaText: "Explore Meta Ads",
+                desc: "Generate relevant enquiries through Facebook and Instagram advertising campaigns.",
+                ctaText: "Explore Meta Ads Packages →",
+              },
+              {
+                key: "ecommerce",
+                targetId: "main-packages",
+                icon: ShoppingBag,
+                borderColor: "hover:border-amber-500/50",
+                iconColor: "text-amber-400",
+                title: "Ecommerce Marketing Packages",
+                desc: "Improve online store visibility, product discovery and customer acquisition.",
+                ctaText: "Explore Ecommerce Packages →",
+              },
+              {
+                key: "graphic-video",
+                targetId: "main-packages",
+                icon: Palette,
+                borderColor: "hover:border-purple-500/50",
+                iconColor: "text-purple-400",
+                title: "Graphic Design & Video Editing Packages",
+                desc: "Create a strong brand identity with professional graphic designs, engaging social media creatives and promotional videos.",
+                ctaText: "Explore Graphic Design & Video Editing Packages →",
               },
             ].map((cat, idx) => {
               const Icon = cat.icon;
               return (
-                <div
+                <a
                   key={idx}
-                  onClick={() => {
-                    setActiveCategory(cat.key);
-                    scrollTo("main-packages");
+                  href={`#${cat.targetId}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (cat.key) {
+                      setActiveCategory(cat.key);
+                    }
+                    scrollTo(cat.targetId);
                   }}
                   className={`rounded-2xl p-6 bg-gradient-to-b from-white/[0.04] to-transparent border border-white/10 ${cat.borderColor} flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 group cursor-pointer`}
                 >
@@ -679,15 +779,11 @@ export default function PackagesPage() {
                   </div>
 
                   <div className="pt-5 mt-5 border-t border-white/5">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer group-hover:translate-x-1 duration-200"
-                    >
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors group-hover:translate-x-1 duration-200">
                       <span>{cat.ctaText}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    </span>
                   </div>
-                </div>
+                </a>
               );
             })}
           </div>
@@ -695,32 +791,35 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 05 – PACKAGES DISPLAY (REDESIGNED 1:1 TO VERCEL APP)
+          SECTIONS 04 TO 11 – PACKAGES DISPLAY (TABBED WITH ALL CATEGORIES)
       ========================================================= */}
       <section id="main-packages" className="py-20 md:py-28 bg-[#07090e] border-y border-white/5 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-          {/* Top Bar: The 5 Category Tabs */}
-          <div className="flex justify-center overflow-x-auto max-w-full py-2 mb-6">
-            <div className="inline-flex p-1.5 rounded-2xl bg-white/5 border border-white/10 gap-1 sm:gap-2">
+          {/* Top Bar: All Category Tabs */}
+          <div className="flex justify-center max-w-full py-2 mb-6">
+            <div className="inline-flex flex-wrap justify-center p-1.5 rounded-2xl bg-white/5 border border-white/10 gap-1.5 sm:gap-2">
               {[
                 { key: "seo", title: "SEO Packages", icon: Search },
                 { key: "social", title: "Social Media Packages", icon: Megaphone },
                 { key: "google-ads", title: "Google Ads Packages", icon: MousePointerClick },
                 { key: "web-dev", title: "Website Development Packages", icon: Laptop },
                 { key: "meta-ads", title: "Meta Ads Packages", icon: Target },
+                { key: "graphic-video", title: "Graphic Design & Video Editing", icon: Palette },
+                { key: "ecommerce", title: "Ecommerce Marketing", icon: ShoppingBag },
+                { key: "complete", title: "Complete Digital Marketing", icon: Layers },
               ].map((tab) => {
                 const TabIcon = tab.icon;
                 const isActive = activeCategory === tab.key;
                 return (
                   <button
                     key={tab.key}
+                    type="button"
                     onClick={() => setActiveCategory(tab.key)}
-                    className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-                      isActive
-                        ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/25"
-                        : "text-gray-400 hover:text-white hover:bg-white/5"
-                    }`}
+                    className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${isActive
+                      ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/25"
+                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                      }`}
                   >
                     <TabIcon className="w-4 h-4" />
                     <span>{tab.title}</span>
@@ -730,883 +829,731 @@ export default function PackagesPage() {
             </div>
           </div>
 
-          {/* Currency Toggle (Broken into its own line below tabs) */}
-          <div className="flex justify-center items-center mb-12">
-            <div className="inline-flex items-center gap-2 p-1.5 rounded-full bg-white/5 border border-white/10 shadow-md">
-              <span className="text-xs text-gray-400 uppercase tracking-wider pl-3 pr-1 font-medium">Currency:</span>
-              <button
-                onClick={() => setCurrency("INR")}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-                  currency === "INR"
-                    ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm shadow-cyan-500/30"
-                    : "text-gray-400 hover:text-white"
-                }`}
-              >
-                <span>INR (₹)</span>
-                {currency === "INR" && <Check className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                onClick={() => setCurrency("USD")}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-                  currency === "USD"
-                    ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm shadow-cyan-500/30"
-                    : "text-gray-400 hover:text-white"
-                }`}
-              >
-                <span>USD ($)</span>
-                {currency === "USD" && <Check className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* TAB 1: SEO PACKAGES (Exact from Image 2 & Vercel App) */}
-          {activeCategory === "seo" && (
-            <div className="space-y-12">
-              <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-                <span className="text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-                  ORGANIC VISIBILITY RETAINERS
-                </span>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
-                  Search Engine Optimization (SEO) Packages
-                </h2>
-                <p className="text-sm sm:text-base text-gray-400 max-w-2xl mx-auto leading-relaxed">
-                  Dominate your niche with comprehensive SEO packages designed to boost rankings, earn backlinks, and drive organic traffic.
-                </p>
+          {/* TAB 7: ECOMMERCE MARKETING PACKAGES (No invented deliverables) */}
+          {activeCategory === "ecommerce" ? (
+            <div id="ecommerce-marketing-packages" className="max-w-4xl mx-auto">
+              <div className="rounded-3xl p-8 sm:p-12 bg-gradient-to-br from-cyan-500/10 via-[#0b0f19] to-blue-600/10 border border-cyan-500/30 text-center space-y-6">
+                <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 mx-auto flex items-center justify-center">
+                  <ShoppingBag className="w-7 h-7" />
+                </div>
+                <div className="space-y-3">
+                  <span className="text-xs font-semibold tracking-widest text-cyan-400 uppercase block">
+                    ECOMMERCE GROWTH SOLUTIONS
+                  </span>
+                  <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                    Ecommerce Marketing Packages for Online Stores
+                  </h2>
+                  <p className="text-sm sm:text-base text-gray-300 max-w-2xl mx-auto leading-relaxed">
+                    Improve online store visibility, product discovery and customer acquisition through Ecommerce SEO, product advertising, shopping campaigns and other relevant digital marketing activities.
+                  </p>
+                </div>
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
+                  <Link
+                    href="/service/ecommerce-marketing"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold text-sm hover:opacity-95 transition-all shadow-lg shadow-cyan-500/25"
+                  >
+                    <span>Explore Ecommerce Marketing</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => selectPackageAndEnquire("Ecommerce Marketing Packages", "Ecommerce Marketing")}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition-all cursor-pointer"
+                  >
+                    <span>Get a Custom Quote</span>
+                  </button>
+                </div>
               </div>
+            </div>
+          ) : (
+            (() => {
+              const TAB_CONTENT = {
+                seo: {
+                  sectionId: "seo-packages",
+                  label: "SEARCH ENGINE OPTIMIZATION",
+                  title: "Search Engine Optimization (SEO) Packages",
+                  intro: "Improve your search visibility through structured SEO strategies designed for local businesses, growing companies, ecommerce stores and international brands.",
+                  gridCols: "md:grid-cols-2 lg:grid-cols-4",
+                  plans: [
+                    {
+                      id: "local-seo-starter",
+                      title: "Local SEO Starter",
+                      badge: "Best For: Local Businesses",
+                      popular: false,
+                      icon: MapPin,
+                      price: { INR: "₹10,000", USD: "$120" },
+                      period: "/month",
+                      retainerNote: "Monthly retainer • No lock-in",
+                      serviceName: "SEO",
+                      cta: "Get Local SEO Quote",
+                      deliverables: [
+                        "Target locations: 1–2 cities",
+                        "Website optimization: Up to 10 agreed pages",
+                        "Local keyword research",
+                        "On-page SEO optimization",
+                        "Basic technical SEO audit",
+                        "Google Business Profile optimization",
+                        "Local business citations",
+                        "Monthly performance report",
+                      ],
+                    },
+                    {
+                      id: "business-seo-growth",
+                      title: "Business SEO Growth",
+                      badge: "Recommended",
+                      popular: true,
+                      icon: TrendingUp,
+                      price: { INR: "₹20,000", USD: "$240" },
+                      period: "/month",
+                      retainerNote: "Monthly retainer • No lock-in",
+                      serviceName: "SEO",
+                      cta: "Get Business SEO Quote",
+                      deliverables: [
+                        "Target locations: Multiple cities or national",
+                        "Website optimization: Up to 20 agreed pages",
+                        "Competitor and keyword research",
+                        "Advanced on-page SEO",
+                        "Technical SEO audit and prioritized fixes",
+                        "Internal linking strategy",
+                        "Content optimization",
+                        "Local SEO and citation management, where relevant",
+                        "Monthly performance reporting",
+                      ],
+                    },
+                    {
+                      id: "ecommerce-seo-growth",
+                      title: "Ecommerce SEO Growth",
+                      badge: "Best For: Online Stores",
+                      popular: false,
+                      icon: Store,
+                      price: { INR: "₹35,000", USD: "$420" },
+                      period: "/month",
+                      retainerNote: "Monthly retainer • No lock-in",
+                      serviceName: "SEO",
+                      cta: "Get Ecommerce SEO Quote",
+                      deliverables: [
+                        "Product and category keyword research",
+                        "Product page optimization",
+                        "Category page optimization",
+                        "Ecommerce technical SEO",
+                        "Product and relevant structured data",
+                        "Internal linking and crawl optimization",
+                        "Organic content strategy",
+                        "Ecommerce search performance reporting",
+                      ],
+                    },
+                    {
+                      id: "enterprise-international-seo",
+                      title: "Enterprise & International SEO",
+                      badge: "Best For: Large and Global Businesses",
+                      popular: false,
+                      icon: Globe,
+                      price: { INR: "₹50,000", USD: "$600" },
+                      period: "+/month",
+                      retainerNote: "Monthly retainer • No lock-in",
+                      serviceName: "SEO",
+                      cta: "Request Enterprise SEO Proposal",
+                      deliverables: [
+                        "Multi-country keyword research",
+                        "International SEO strategy",
+                        "Hreflang implementation planning",
+                        "Large-scale technical SEO",
+                        "Website architecture optimization",
+                        "Content and competitor analysis",
+                        "Advanced reporting and monitoring",
+                        "Strategic SEO consultation",
+                      ],
+                    },
+                  ],
+                },
+                social: {
+                  sectionId: "social-media-packages",
+                  label: "SOCIAL MEDIA MANAGEMENT",
+                  title: "Social Media Marketing Packages for Business Growth",
+                  intro: "Build a consistent and engaging social media presence with creative content, strategic planning, and performance-focused campaigns. Digital Nawab helps businesses connect with their target audience through Instagram, Facebook, LinkedIn, and other relevant social media platforms.",
+                  gridCols: "md:grid-cols-3",
+                  plans: [
+                    {
+                      id: "social-media-starter",
+                      title: "Social Media Starter",
+                      subtitle: "Build Your Brand's Social Media Presence",
+                      popular: false,
+                      icon: Sparkles,
+                      price: { INR: "₹12,000", USD: "$145" },
+                      period: "/month",
+                      retainerNote: "Monthly retainer • No lock-in",
+                      targetAudience: "Startups, local businesses, clinics, consultants, and service providers.",
+                      serviceName: "Social Media Marketing",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "12 Creative Posts / Month",
+                        "Platforms: Instagram and Facebook",
+                        "Content Writing: Captions, post descriptions and call-to-actions",
+                        "Hashtag Research",
+                        "Story Content: 4 stories per month",
+                        "Monthly Content Calendar",
+                        "Monthly Performance Report",
+                      ],
+                    },
+                    {
+                      id: "social-media-growth",
+                      title: "Social Media Growth",
+                      subtitle: "Increase Engagement and Strengthen Your Brand",
+                      badge: "MOST POPULAR",
+                      popular: true,
+                      icon: TrendingUp,
+                      price: { INR: "₹22,000", USD: "$265" },
+                      period: "/month",
+                      retainerNote: "Monthly retainer • No lock-in",
+                      targetAudience: "Growing businesses, D2C brands, retailers, educational institutes, and B2B companies.",
+                      serviceName: "Social Media Marketing",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "20 Creative Posts / Month",
+                        "4 Reels / Month",
+                        "Platforms: Instagram, Facebook and LinkedIn",
+                        "Platform-specific captions and call-to-actions",
+                        "Story Content: 8 stories per month",
+                        "Basic Community Management",
+                        "Monthly Content Calendar",
+                        "Monthly Performance Review",
+                      ],
+                    },
+                    {
+                      id: "social-media-brand-authority",
+                      title: "Social Media Brand Authority",
+                      subtitle: "Strengthen Brand Recognition Across Multiple Platforms",
+                      popular: false,
+                      icon: Crown,
+                      price: { INR: "₹38,000", USD: "$455" },
+                      period: "/month",
+                      retainerNote: "Monthly retainer • No lock-in",
+                      targetAudience: "Established businesses, growing enterprises, personal brands, and founders.",
+                      serviceName: "Social Media Marketing",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "30 Content Pieces / Month",
+                        "8 Reels / Month",
+                        "Instagram, Facebook, LinkedIn and other suitable platforms",
+                        "Founder Branding",
+                        "Monthly Content Strategy",
+                        "Community Management",
+                        "Campaign Planning",
+                        "Monthly Performance Reporting",
+                      ],
+                    },
+                  ],
+                },
+                "google-ads": {
+                  sectionId: "google-ads-packages",
+                  label: "PAID SEARCH ADVERTISING",
+                  title: "Google Ads Management Packages for Business Growth",
+                  intro: "Reach potential customers when they are actively searching for your products or services. Digital Nawab provides Google Ads management focused on relevant traffic, qualified enquiries, and measurable campaign performance.",
+                  note: "Note: Google advertising spend is separate from the agency management fee.",
+                  gridCols: "md:grid-cols-3",
+                  plans: [
+                    {
+                      id: "google-ads-search-starter",
+                      title: "Google Ads Search Starter",
+                      subtitle: "Reach Customers Actively Searching for Your Services",
+                      popular: false,
+                      icon: MousePointerClick,
+                      price: { INR: "₹12,000", USD: "$145" },
+                      period: "/month",
+                      retainerNote: "Management Fee + Ad Spend",
+                      targetAudience: "Local service businesses, clinics, consultants, professional services, and small businesses.",
+                      serviceName: "Google Ads / PPC",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Google Search campaign setup",
+                        "Keyword research and match type planning",
+                        "Negative keyword planning",
+                        "Responsive Search Ads copywriting",
+                        "Relevant ad assets",
+                        "Conversion tracking setup or review",
+                        "City-level and location targeting",
+                        "Regular campaign optimization",
+                        "Monthly performance reporting",
+                      ],
+                    },
+                    {
+                      id: "google-ads-growth",
+                      title: "Google Ads Growth",
+                      subtitle: "Improve Lead Quality and Scale Campaign Performance",
+                      badge: "MOST POPULAR",
+                      popular: true,
+                      icon: Zap,
+                      price: { INR: "₹22,000", USD: "$265" },
+                      period: "/month",
+                      retainerNote: "Management Fee + Ad Spend",
+                      targetAudience: "Growing businesses, real estate companies, B2B businesses, education providers, and established service brands.",
+                      serviceName: "Google Ads / PPC",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Google Search and Display Remarketing campaigns, based on requirements",
+                        "Advanced keyword research",
+                        "Ad copy optimization",
+                        "Suitable automated bidding strategies",
+                        "Audience and remarketing planning",
+                        "Relevant Google ad assets",
+                        "Landing page review",
+                        "Conversion tracking review",
+                        "Regular campaign optimization",
+                        "Monthly performance reporting",
+                      ],
+                    },
+                    {
+                      id: "google-ads-advanced",
+                      title: "Google Ads Advanced",
+                      subtitle: "Scale Advertising Across Google's Relevant Channels",
+                      popular: false,
+                      icon: Flame,
+                      price: { INR: "₹38,000", USD: "$455" },
+                      period: "/month",
+                      retainerNote: "Management Fee + Ad Spend",
+                      targetAudience: "Ecommerce businesses, multi-location companies, established brands, and businesses looking to scale paid advertising.",
+                      serviceName: "Google Ads / PPC",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Performance Max, Search, Shopping and YouTube campaigns, where suitable",
+                        "Google Merchant Center setup or review",
+                        "Product feed optimization",
+                        "Shopping campaign optimization",
+                        "Creative asset planning",
+                        "Audience signals, where applicable",
+                        "Remarketing strategy",
+                        "Enhanced and offline conversion tracking, where supported",
+                        "Budget and bidding optimization",
+                        "Dedicated campaign management",
+                        "Advanced monthly reporting",
+                      ],
+                    },
+                  ],
+                },
+                "web-dev": {
+                  sectionId: "website-development-packages",
+                  label: "WEBSITE DESIGN & DEVELOPMENT",
+                  title: "Website Development Packages for Business Growth",
+                  intro: "Get a professional website designed around your business goals, customer experience, and online growth. Digital Nawab develops responsive, user-friendly, and search-engine-friendly websites based on your requirements and future growth plans.",
+                  gridCols: "md:grid-cols-3",
+                  plans: [
+                    {
+                      id: "business-starter-website",
+                      title: "Business Starter Website",
+                      subtitle: "Build a Professional Online Presence",
+                      popular: false,
+                      icon: Laptop,
+                      price: { INR: "₹25,000", USD: "$300" },
+                      period: "One-Time",
+                      retainerNote: "Fixed Project Scope • No Recurring Dev Fee",
+                      targetAudience: "Startups, local businesses, consultants, clinics, and independent professionals.",
+                      serviceName: "Website Design and Development",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "5–8 standard website pages",
+                        "Responsive design",
+                        "Custom UI design",
+                        "WordPress or custom development",
+                        "Contact forms",
+                        "WhatsApp integration",
+                        "Technical SEO foundation",
+                        "SSL and essential security setup",
+                        "Google Analytics 4 and Google Search Console, where access is provided",
+                        "Website testing and deployment",
+                        "1 month post-launch support",
+                      ],
+                    },
+                    {
+                      id: "business-growth-website",
+                      title: "Business Growth Website",
+                      subtitle: "Create a Scalable Website with Dynamic Content Management",
+                      badge: "MOST POPULAR",
+                      popular: true,
+                      icon: Building2,
+                      price: { INR: "₹45,000", USD: "$550" },
+                      period: "One-Time",
+                      retainerNote: "Milestone-Based Delivery • Fully Custom",
+                      targetAudience: "Growing SMEs, B2B companies, healthcare providers, educational institutes, and established service businesses.",
+                      serviceName: "Website Design and Development",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "10–18 pages based on approved scope",
+                        "Custom UI/UX design",
+                        "Content Management System",
+                        "Dynamic blog functionality",
+                        "Responsive development",
+                        "Custom functionality",
+                        "Contact forms and WhatsApp integration",
+                        "Suitable CRM integrations",
+                        "Technical SEO foundation",
+                        "Performance optimization",
+                        "Analytics integration",
+                        "Testing and deployment",
+                        "3 months of agreed maintenance and technical support",
+                      ],
+                    },
+                    {
+                      id: "ecommerce-website-development",
+                      title: "Ecommerce Website Development",
+                      subtitle: "Launch an Online Store Built for Sales and Growth",
+                      popular: false,
+                      icon: ShoppingBag,
+                      price: { INR: "₹75,000", USD: "$900" },
+                      period: "One-Time",
+                      retainerNote: "Turnkey Ecom Delivery • Scalable Store",
+                      targetAudience: "D2C brands, retailers, manufacturers, wholesalers, and businesses selling products online.",
+                      serviceName: "Website Design and Development",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Shopify, WooCommerce or custom Ecommerce development",
+                        "Responsive store design",
+                        "Product and category management according to agreed scope",
+                        "Shopping cart and checkout",
+                        "Supported payment gateway integration",
+                        "Shipping integration",
+                        "Order management",
+                        "Ecommerce SEO foundation",
+                        "Analytics and Ecommerce event tracking",
+                        "Store testing",
+                        "Admin training",
+                        "3 months of agreed technical support and maintenance",
+                      ],
+                    },
+                  ],
+                },
+                "meta-ads": {
+                  sectionId: "meta-ads-packages",
+                  label: "META PERFORMANCE ADVERTISING",
+                  title: "Meta Ads Management Packages for Business Growth",
+                  intro: "Reach your target audience and promote your products or services through Facebook and Instagram advertising. Digital Nawab plans and manages Meta Ads campaigns focused on brand awareness, lead generation, website traffic, and online sales.",
+                  note: "Note: Meta advertising spend is separate from the agency management fee.",
+                  gridCols: "md:grid-cols-3",
+                  plans: [
+                    {
+                      id: "meta-ads-starter",
+                      title: "Meta Ads Starter",
+                      subtitle: "Build Your Brand Presence and Generate Relevant Enquiries",
+                      popular: false,
+                      icon: Target,
+                      price: { INR: "₹10,000", USD: "$120" },
+                      period: "/month",
+                      retainerNote: "Management Fee + Ad Spend",
+                      targetAudience: "Startups, local businesses, clinics, consultants, and emerging brands.",
+                      serviceName: "Meta Ads (Facebook & Instagram)",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Facebook and Instagram campaign setup",
+                        "Up to 6 static ad creatives per month",
+                        "Facebook and Instagram placements",
+                        "Location, demographic and interest targeting",
+                        "Ad copywriting",
+                        "Meta Pixel setup and basic event tracking, where applicable",
+                        "Campaign optimization",
+                        "Monthly performance reporting",
+                      ],
+                    },
+                    {
+                      id: "meta-ads-growth",
+                      title: "Meta Ads Growth",
+                      subtitle: "Improve Lead Generation and Increase Online Sales Opportunities",
+                      badge: "MOST POPULAR",
+                      popular: true,
+                      icon: Zap,
+                      price: { INR: "₹20,000", USD: "$240" },
+                      period: "/month",
+                      retainerNote: "Management Fee + Ad Spend",
+                      targetAudience: "Growing businesses, D2C brands, Ecommerce stores, real estate companies, and lead generation businesses.",
+                      serviceName: "Meta Ads (Facebook & Instagram)",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Lead generation, traffic and sales campaigns",
+                        "Up to 12 creative assets per month",
+                        "Custom audience planning",
+                        "Retargeting campaigns",
+                        "Lookalike audiences, where suitable",
+                        "Meta Pixel and event tracking",
+                        "Conversions API, where applicable",
+                        "Ad copy testing",
+                        "Campaign optimization",
+                        "Monthly performance reporting",
+                      ],
+                    },
+                    {
+                      id: "meta-ads-advanced",
+                      title: "Meta Ads Advanced",
+                      subtitle: "Scale Customer Acquisition and Ecommerce Advertising",
+                      popular: false,
+                      icon: Flame,
+                      price: { INR: "₹35,000", USD: "$420" },
+                      period: "/month",
+                      retainerNote: "Management Fee + Ad Spend",
+                      targetAudience: "Established Ecommerce brands, scaling D2C businesses, multi-location companies, and high-growth brands.",
+                      serviceName: "Meta Ads (Facebook & Instagram)",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Advanced campaign strategy",
+                        "Up to 20 creative assets per month",
+                        "Suitable Advantage+ campaign formats",
+                        "Product catalog ads, where applicable",
+                        "Advanced retargeting",
+                        "Customer retention campaign planning",
+                        "Meta Pixel and Conversions API, where applicable",
+                        "Creative testing",
+                        "Campaign optimization",
+                        "Dedicated campaign management",
+                        "Advanced monthly reporting",
+                      ],
+                    },
+                  ],
+                },
+                "graphic-video": {
+                  sectionId: "graphic-design-video-packages",
+                  label: "CREATIVE DESIGN & VIDEO PRODUCTION",
+                  title: "Graphic Design & Video Editing Packages for Businesses",
+                  intro: "Create a strong visual identity and engaging digital content with professional graphic design and video editing solutions. Digital Nawab helps businesses communicate their brand message through creative graphics, promotional videos, social media content, and motion graphics.",
+                  gridCols: "md:grid-cols-3",
+                  plans: [
+                    {
+                      id: "creative-starter",
+                      title: "Creative Starter",
+                      subtitle: "Build a Consistent Visual Presence",
+                      popular: false,
+                      icon: Palette,
+                      targetAudience: "Startups, local businesses, consultants, and small brands.",
+                      serviceName: "Graphic Design & Branding",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Up to 12 custom graphic designs per month",
+                        "Up to 2 short-form videos per month",
+                        "Instagram and Facebook design formats",
+                        "Reels and short promotional video formats",
+                        "Basic image editing",
+                        "Basic video editing",
+                        "Brand colour and font consistency",
+                      ],
+                    },
+                    {
+                      id: "creative-growth",
+                      title: "Creative Growth",
+                      subtitle: "Create More Engaging Social Media Content",
+                      badge: "MOST POPULAR",
+                      popular: true,
+                      icon: Sparkles,
+                      targetAudience: "Growing businesses, Ecommerce brands, retailers, educational institutes, and service companies.",
+                      serviceName: "Graphic Design & Branding",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Up to 20 custom graphic designs per month",
+                        "Up to 4 short-form videos per month",
+                        "Carousel designs",
+                        "Festival and seasonal creatives",
+                        "Video transitions, subtitles and text animations",
+                        "Basic motion graphics",
+                        "Facebook and Instagram advertising creatives",
+                        "Brand consistency",
+                      ],
+                    },
+                    {
+                      id: "creative-pro-branding",
+                      title: "Creative Pro & Branding",
+                      subtitle: "Develop a Strong Brand Identity with Advanced Visual Content",
+                      popular: false,
+                      icon: Crown,
+                      targetAudience: "Established businesses, growing brands, D2C companies, and organizations with regular creative requirements.",
+                      serviceName: "Graphic Design & Branding",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Up to 30 custom graphic designs per month",
+                        "Up to 8 short-form videos per month",
+                        "Advanced video editing",
+                        "Motion graphics",
+                        "Logo design and visual identity elements, based on agreed scope",
+                        "Brand guidelines",
+                        "Campaign creatives",
+                        "Advertising videos",
+                        "Monthly creative coordination",
+                        "Revisions according to agreed scope",
+                      ],
+                    },
+                  ],
+                },
+                complete: {
+                  sectionId: "complete-digital-marketing-packages",
+                  label: "INTEGRATED DIGITAL GROWTH SOLUTIONS",
+                  title: "Complete Digital Marketing Packages for Business Growth",
+                  intro: "Grow your business with an integrated digital marketing strategy that brings together search engine optimization, social media marketing, paid advertising, and lead generation. Digital Nawab creates customized marketing plans to help businesses improve online visibility, reach relevant audiences, and generate more opportunities.",
+                  gridCols: "md:grid-cols-3",
+                  plans: [
+                    {
+                      id: "business-starter-plan",
+                      title: "Business Starter Plan",
+                      subtitle: "Build Your Online Presence",
+                      popular: false,
+                      icon: Rocket,
+                      targetAudience: "Startups, local businesses, consultants, and small service providers.",
+                      serviceName: "Complete Marketing Packages",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "SEO review, keyword research and on-page optimization for agreed pages",
+                        "Local SEO and Google Business Profile optimization, where applicable",
+                        "Monthly social media content planning and management",
+                        "Agreed social media graphics and captions",
+                        "Basic website technical and user experience review",
+                        "Monthly performance reporting",
+                      ],
+                    },
+                    {
+                      id: "business-growth-plan",
+                      title: "Business Growth Plan",
+                      subtitle: "Increase Visibility and Generate More Enquiries",
+                      badge: "Recommended",
+                      popular: true,
+                      icon: TrendingUp,
+                      targetAudience: "Growing SMEs, Ecommerce businesses, educational institutes, healthcare providers, and established service brands.",
+                      serviceName: "Complete Marketing Packages",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "SEO keyword research and on-page optimization",
+                        "Technical SEO recommendations",
+                        "Content optimization",
+                        "Local SEO, where applicable",
+                        "Social media management and content planning",
+                        "Google Search campaign management",
+                        "Meta Ads campaign management",
+                        "Agreed static and video ad creatives",
+                        "Conversion tracking",
+                        "Monthly performance reporting",
+                      ],
+                    },
+                    {
+                      id: "business-performance-plan",
+                      title: "Business Performance Plan",
+                      subtitle: "Manage Multiple Digital Channels with an Integrated Strategy",
+                      popular: false,
+                      icon: Layers,
+                      targetAudience: "Established companies, multi-location businesses, scaling brands, and Ecommerce businesses.",
+                      serviceName: "Complete Marketing Packages",
+                      cta: "Get a Custom Quote",
+                      deliverables: [
+                        "Advanced SEO strategy and execution",
+                        "Local SEO and Google Business Profile management, where relevant",
+                        "Multi-platform social media management",
+                        "Google Ads campaign management",
+                        "Meta Ads management",
+                        "Agreed graphic designs and short-form video editing",
+                        "Landing page and conversion optimization recommendations",
+                        "Analytics and conversion measurement",
+                        "Monthly strategic performance reporting",
+                      ],
+                    },
+                  ],
+                },
+              };
 
-              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-                {[
-                  {
-                    id: "local-starter",
-                    title: "Local Starter",
-                    popular: false,
-                    icon: Target,
-                    description: "Perfect for local service providers, clinics, and restaurants looking to dominate their local catchment area.",
-                    price: { INR: "₹10,000", USD: "$120" },
-                    period: "/month",
-                    retainerNote: "Monthly retainer • No lock-in",
-                    targetAudience: "Local Service Providers, Clinics, Restaurants",
-                    serviceName: "SEO",
-                    features: [
-                      { label: "Target Locations", value: "1–2 Cities" },
-                      { label: "Website Pages Optimized", value: "Up to 10 Pages" },
-                      { label: "Keyword Research", value: "Local Keyword Focus" },
-                      { label: "On-Page SEO", value: "Meta, H1, URL & Alt Tags" },
-                      { label: "Technical SEO", value: "Basic Audit & Fixes" },
-                      { label: "Local Business Listings", value: "GMB + 3 Citations" },
-                    ],
-                  },
-                  {
-                    id: "standard-growth",
-                    title: "Standard Growth",
-                    popular: true, // Most Popular in source
-                    icon: TrendingUp,
-                    description: "Accelerate your search visibility with comprehensive SEO strategies built for expanding regional & national brands.",
-                    price: { INR: "₹20,000", USD: "$240" },
-                    period: "/month",
-                    retainerNote: "Monthly retainer • No lock-in",
-                    targetAudience: "National SMEs, B2B Corporates, Scaling Brands",
-                    serviceName: "SEO",
-                    features: [
-                      { label: "Target Locations", value: "Country-Wide" },
-                      { label: "Website Pages Optimized", value: "Up to 20 Pages" },
-                      { label: "Keyword Research", value: "Competitive & Industry Research" },
-                      { label: "On-Page SEO", value: "Advanced Tags + Internal Linking" },
-                      { label: "Technical SEO", value: "Full Audit + Speed & Crawl Fixes" },
-                      { label: "Local Listings", value: "GMB + 10+ Citations" },
-                    ],
-                  },
-                  {
-                    id: "ecommerce-seo",
-                    title: "E-Commerce SEO",
-                    popular: false,
-                    icon: Store,
-                    description: "Specialized search engine optimization engineered specifically for Shopify, WooCommerce, and Magento stores.",
-                    price: { INR: "₹35,000", USD: "$420" },
-                    period: "/month",
-                    retainerNote: "Monthly retainer • No lock-in",
-                    targetAudience: "Online Stores (Shopify, WooCommerce, Magento)",
-                    serviceName: "SEO",
-                    features: [
-                      { label: "Target Locations", value: "Country + Targeted Regions" },
-                      { label: "Website Pages Optimized", value: "Up to 50 Product/Category Pages" },
-                      { label: "Keyword Research", value: "Product-Based + Category Targeting" },
-                      { label: "On-Page SEO", value: "Product Schema Markup + PDP Optimization" },
-                      { label: "Technical SEO", value: "Mobile UX + Structured Data" },
-                      { label: "Local & Rich Snippets", value: "GMB + Product Rich Snippets" },
-                    ],
-                  },
-                  {
-                    id: "global-seo",
-                    title: "Global SEO",
-                    popular: false,
-                    icon: Globe,
-                    description: "Enterprise-grade SEO architecture for global brands, SaaS platforms, and multilingual multi-domain web applications.",
-                    price: { INR: "₹50,000", USD: "$600" },
-                    period: "+/month",
-                    retainerNote: "Monthly retainer • No lock-in",
-                    targetAudience: "SaaS, Global Brands, Multilingual Sites",
-                    serviceName: "SEO",
-                    features: [
-                      { label: "Target Locations", value: "Multi-Country & Multi-Language" },
-                      { label: "Website Pages Optimized", value: "50+ Enterprise Pages" },
-                      { label: "Keyword Research", value: "Multilingual & Geo-Based Research" },
-                      { label: "On-Page SEO", value: "Region-Specific Hreflang & Tags" },
-                      { label: "Technical SEO", value: "Multi-Domain/Subfolder Architecture" },
-                      { label: "Directory Submissions", value: "Global Authoritative Directories" },
-                    ],
-                  },
-                ].map((plan) => {
-                  const Icon = plan.icon;
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`rounded-3xl p-6 sm:p-7 bg-[#0b0f19] border flex flex-col justify-between transition-all duration-300 relative ${
-                        plan.popular
-                          ? "border-cyan-400 shadow-xl shadow-cyan-500/15 ring-1 ring-cyan-400/50"
-                          : "border-white/10 hover:border-white/20"
-                      }`}
-                    >
-                      {plan.popular && (
-                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-400 text-black font-bold text-[11px] shadow-md tracking-wider uppercase">
-                          MOST POPULAR
-                        </div>
-                      )}
+              const activeSection = TAB_CONTENT[activeCategory] || TAB_CONTENT.seo;
 
-                      <div className="space-y-5">
-                        <div className="flex items-center justify-between pt-1">
-                          <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400">
-                            <Icon className="w-6 h-6" />
-                          </div>
-                        </div>
+              return (
+                <div id={activeSection.sectionId} className="space-y-12">
+                  <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
+                    <span className="text-xs font-semibold tracking-widest text-cyan-400 uppercase">
+                      {activeSection.label}
+                    </span>
+                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
+                      {activeSection.title}
+                    </h2>
+                    <p className="text-sm sm:text-base text-gray-400 max-w-2xl mx-auto leading-relaxed">
+                      {activeSection.intro}
+                    </p>
+                  </div>
 
-                        <div>
-                          <h3 className="text-xl font-bold text-white tracking-tight">{plan.title}</h3>
-                          <p className="text-xs text-gray-400 mt-1 leading-relaxed">
-                            {plan.description}
-                          </p>
-                        </div>
-
-                        {/* Price */}
-                        <div className="py-3 border-y border-white/10">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                              {plan.price[currency]}
-                            </span>
-                            <span className="text-xs text-gray-400 font-medium">
-                              {plan.period}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-cyan-400/80 font-mono block mt-1">
-                            {plan.retainerNote}
-                          </span>
-                        </div>
-
-                        {/* Target Audience Box */}
-                        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                            TARGET AUDIENCE:
-                          </span>
-                          <p className="text-xs text-cyan-200 font-medium leading-snug">
-                            {plan.targetAudience}
-                          </p>
-                        </div>
-
-                        {/* Feature Specs */}
-                        <div className="space-y-2.5 pt-1 text-xs">
-                          {plan.features.map((f, fidx) => (
-                            <div key={fidx} className="flex items-start gap-2 text-gray-300">
-                              <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                              <div>
-                                <span className="font-semibold text-white">{f.label}: </span>
-                                <span>{f.value}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="pt-6 mt-6 border-t border-white/5">
-                        <button
-                          onClick={() => selectPackageAndEnquire(plan.title, plan.serviceName)}
-                          className={`w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all cursor-pointer ${
-                            plan.popular
-                              ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black hover:opacity-95 shadow-lg shadow-cyan-500/25"
-                              : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
-                          }`}
+                  <div className={`grid ${activeSection.gridCols} gap-6 items-stretch`}>
+                    {activeSection.plans.map((plan) => {
+                      const Icon = plan.icon;
+                      return (
+                        <div
+                          key={plan.id}
+                          className={`rounded-3xl p-6 sm:p-7 bg-[#0b0f19] border flex flex-col justify-between transition-all duration-300 relative ${plan.popular
+                            ? "border-cyan-400 shadow-xl shadow-cyan-500/15 ring-1 ring-cyan-400/50"
+                            : "border-white/10 hover:border-white/20"
+                            }`}
                         >
-                          Get Started with {plan.title}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: SOCIAL MEDIA PACKAGES */}
-          {activeCategory === "social" && (
-            <div className="space-y-12">
-              <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-                <span className="text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-                  SOCIAL ENGAGEMENT & BRAND VISIBILITY
-                </span>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
-                  Social Media Marketing Packages
-                </h2>
-                <p className="text-sm sm:text-base text-gray-400 max-w-2xl mx-auto leading-relaxed">
-                  Engage your target audience across Instagram, Facebook, and LinkedIn with creative designs, reels, and data-backed storytelling.
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-6 items-stretch">
-                {[
-                  {
-                    id: "starter-social",
-                    title: "Starter Social",
-                    popular: false,
-                    icon: Sparkles,
-                    description: "Build a consistent social presence with branded visuals, community updates, and focused hashtag optimization.",
-                    price: { INR: "₹12,000", USD: "$145" },
-                    period: "/month",
-                    retainerNote: "Monthly retainer • No lock-in",
-                    targetAudience: "Startups, Local Clinics, Service Brands",
-                    serviceName: "Social Media Marketing",
-                    features: [
-                      { label: "Creative Posts", value: "12 Branded Graphics / Month" },
-                      { label: "Platforms Covered", value: "Instagram & Facebook" },
-                      { label: "Content Copywriting", value: "Engaging Captions & Callouts" },
-                      { label: "Hashtag Strategy", value: "Niche Research & Trend Align" },
-                      { label: "Story Management", value: "4 Weekly Interactive Stories" },
-                      { label: "Performance Report", value: "Monthly Reach & Growth Review" },
-                    ],
-                  },
-                  {
-                    id: "growth-social",
-                    title: "Growth Social",
-                    popular: true,
-                    icon: TrendingUp,
-                    description: "Accelerate audience engagement and follower growth with dynamic Reels, carousel infographics, and interactive stories.",
-                    price: { INR: "₹22,000", USD: "$265" },
-                    period: "/month",
-                    retainerNote: "Monthly retainer • No lock-in",
-                    targetAudience: "Growing D2C Brands, B2B Companies, Retailers",
-                    serviceName: "Social Media Marketing",
-                    features: [
-                      { label: "Creative Posts", value: "20 Graphics + 4 Reels / Month" },
-                      { label: "Platforms Covered", value: "Instagram, Facebook & LinkedIn" },
-                      { label: "Video Production", value: "Short-Form Video Editing & Hooks" },
-                      { label: "Community Engagement", value: "Active Comment & DM Moderation" },
-                      { label: "Carousel Guides", value: "High-Save Educational Carousels" },
-                      { label: "Strategy Reviews", value: "Bi-Weekly Optimization Calls" },
-                    ],
-                  },
-                  {
-                    id: "brand-authority",
-                    title: "Brand Authority",
-                    popular: false,
-                    icon: Crown,
-                    description: "Establish undisputed brand leadership with high-production video storytelling, executive personal branding, and multi-channel campaigns.",
-                    price: { INR: "₹38,000", USD: "$455" },
-                    period: "/month",
-                    retainerNote: "Monthly retainer • No lock-in",
-                    targetAudience: "Established Enterprises, Founders & Scaling Brands",
-                    serviceName: "Social Media Marketing",
-                    features: [
-                      { label: "Creative Posts", value: "30 Mixed Creatives (Reels, Motion, 3D)" },
-                      { label: "Platforms Covered", value: "All Major Platforms (IG, FB, LI, X, YT)" },
-                      { label: "Executive Branding", value: "Founder / C-Level Thought Leadership" },
-                      { label: "Influencer Strategy", value: "Creator Outreach & Collab Planning" },
-                      { label: "Trend Jacking", value: "Real-Time Viral Moment Marketing" },
-                      { label: "Executive Reporting", value: "Dedicated Senior Social Strategist" },
-                    ],
-                  },
-                ].map((plan) => {
-                  const Icon = plan.icon;
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`rounded-3xl p-6 sm:p-7 bg-[#0b0f19] border flex flex-col justify-between transition-all duration-300 relative ${
-                        plan.popular
-                          ? "border-cyan-400 shadow-xl shadow-cyan-500/15 ring-1 ring-cyan-400/50"
-                          : "border-white/10 hover:border-white/20"
-                      }`}
-                    >
-                      {plan.popular && (
-                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-400 text-black font-bold text-[11px] shadow-md tracking-wider uppercase">
-                          MOST POPULAR
-                        </div>
-                      )}
-
-                      <div className="space-y-5">
-                        <div className="flex items-center justify-between pt-1">
-                          <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400">
-                            <Icon className="w-6 h-6" />
-                          </div>
-                        </div>
-
-                        <div>
-                          <h3 className="text-xl font-bold text-white tracking-tight">{plan.title}</h3>
-                          <p className="text-xs text-gray-400 mt-1 leading-relaxed">
-                            {plan.description}
-                          </p>
-                        </div>
-
-                        {/* Price */}
-                        <div className="py-3 border-y border-white/10">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                              {plan.price[currency]}
-                            </span>
-                            <span className="text-xs text-gray-400 font-medium">
-                              {plan.period}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-cyan-400/80 font-mono block mt-1">
-                            {plan.retainerNote}
-                          </span>
-                        </div>
-
-                        {/* Target Audience Box */}
-                        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                            TARGET AUDIENCE:
-                          </span>
-                          <p className="text-xs text-cyan-200 font-medium leading-snug">
-                            {plan.targetAudience}
-                          </p>
-                        </div>
-
-                        {/* Feature Specs */}
-                        <div className="space-y-2.5 pt-1 text-xs">
-                          {plan.features.map((f, fidx) => (
-                            <div key={fidx} className="flex items-start gap-2 text-gray-300">
-                              <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                              <div>
-                                <span className="font-semibold text-white">{f.label}: </span>
-                                <span>{f.value}</span>
-                              </div>
+                          {plan.popular && plan.badge && (
+                            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-400 text-black font-bold text-[11px] shadow-md tracking-wider uppercase whitespace-nowrap">
+                              {plan.badge}
                             </div>
-                          ))}
-                        </div>
-                      </div>
+                          )}
 
-                      <div className="pt-6 mt-6 border-t border-white/5">
-                        <button
-                          onClick={() => selectPackageAndEnquire(plan.title, plan.serviceName)}
-                          className={`w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all cursor-pointer ${
-                            plan.popular
-                              ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black hover:opacity-95 shadow-lg shadow-cyan-500/25"
-                              : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
-                          }`}
-                        >
-                          Get Started with {plan.title}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: GOOGLE ADS PACKAGES */}
-          {activeCategory === "google-ads" && (
-            <div className="space-y-12">
-              <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-                <span className="text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-                  PAID SEARCH & COMMERCIAL DEMAND
-                </span>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
-                  Google Ads & PPC Packages
-                </h2>
-                <p className="text-sm sm:text-base text-gray-400 max-w-2xl mx-auto leading-relaxed">
-                  Capture immediate commercial demand with high-converting search ads, Google Shopping, Performance Max, and optimized PPC bidding.
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-6 items-stretch">
-                {[
-                  {
-                    id: "search-starter",
-                    title: "Search Starter",
-                    popular: false,
-                    icon: MousePointerClick,
-                    description: "Target immediate high-intent buyers searching directly for your services on Google Search with tightly managed ad spend.",
-                    price: { INR: "₹12,000", USD: "$145" },
-                    period: "/month",
-                    retainerNote: "Management Fee + Ad Spend",
-                    targetAudience: "Local Service Businesses, Clinics, Consultancies",
-                    serviceName: "Google Ads / PPC",
-                    features: [
-                      { label: "Campaign Type", value: "Google Search & Call Ads" },
-                      { label: "Keyword Sculpting", value: "Negative Keywords & Match Types" },
-                      { label: "Ad Copywriting", value: "Up to 5 Responsive Search Ads (RSA)" },
-                      { label: "Tracking Setup", value: "Google Tag Manager & Call Tracking" },
-                      { label: "Geotargeting", value: "Radius & City-Level Geo-Fencing" },
-                      { label: "Reporting", value: "Monthly Transparent Spend & Leads Report" },
-                    ],
-                  },
-                  {
-                    id: "performance-growth",
-                    title: "Performance Growth",
-                    popular: true,
-                    icon: Zap,
-                    description: "Scale qualified enquiries and sales with combined Google Search, Display Remarketing, and Call-Only ad funnels.",
-                    price: { INR: "₹22,000", USD: "$265" },
-                    period: "/month",
-                    retainerNote: "Management Fee + Ad Spend",
-                    targetAudience: "Growing SMEs, Real Estate, B2B Corporates",
-                    serviceName: "Google Ads / PPC",
-                    features: [
-                      { label: "Campaign Types", value: "Search + Display Remarketing Funnels" },
-                      { label: "Bid Optimization", value: "Smart Bidding (Target CPA / ROAS)" },
-                      { label: "Landing Page CRO", value: "Conversion Rate Optimization Review" },
-                      { label: "Ad Extensions", value: "Sitelinks, Callouts, Structured Snippets" },
-                      { label: "Audience Slicing", value: "In-Market & Affinity Audiences" },
-                      { label: "Strategic Reviews", value: "Bi-Weekly CPL & Funnel Review Calls" },
-                    ],
-                  },
-                  {
-                    id: "scale-pmax",
-                    title: "Scale & Performance Max",
-                    popular: false,
-                    icon: Flame,
-                    description: "Unleash Google's full AI advertising power across YouTube, Gmail, Maps, Search, and Shopping in unified Performance Max campaigns.",
-                    price: { INR: "₹38,000", USD: "$455" },
-                    period: "/month",
-                    retainerNote: "Management Fee + Ad Spend",
-                    targetAudience: "Ecommerce Brands, Multi-City Chains & Scale-ups",
-                    serviceName: "Google Ads / PPC",
-                    features: [
-                      { label: "Campaign Types", value: "Performance Max (PMax) + YouTube Video" },
-                      { label: "Merchant Center", value: "Google Shopping Feed Tuning & Schema" },
-                      { label: "Creative Assets", value: "Video Ads, Banners & Responsive Sets" },
-                      { label: "First-Party Data", value: "Customer Match & Offline Conversions" },
-                      { label: "Budget Pacing", value: "Dynamic Real-Time Budget Reallocation" },
-                      { label: "Dedicated Manager", value: "Dedicated Senior Google Ads Lead" },
-                    ],
-                  },
-                ].map((plan) => {
-                  const Icon = plan.icon;
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`rounded-3xl p-6 sm:p-7 bg-[#0b0f19] border flex flex-col justify-between transition-all duration-300 relative ${
-                        plan.popular
-                          ? "border-cyan-400 shadow-xl shadow-cyan-500/15 ring-1 ring-cyan-400/50"
-                          : "border-white/10 hover:border-white/20"
-                      }`}
-                    >
-                      {plan.popular && (
-                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-400 text-black font-bold text-[11px] shadow-md tracking-wider uppercase">
-                          MOST POPULAR
-                        </div>
-                      )}
-
-                      <div className="space-y-5">
-                        <div className="flex items-center justify-between pt-1">
-                          <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400">
-                            <Icon className="w-6 h-6" />
-                          </div>
-                        </div>
-
-                        <div>
-                          <h3 className="text-xl font-bold text-white tracking-tight">{plan.title}</h3>
-                          <p className="text-xs text-gray-400 mt-1 leading-relaxed">
-                            {plan.description}
-                          </p>
-                        </div>
-
-                        {/* Price */}
-                        <div className="py-3 border-y border-white/10">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                              {plan.price[currency]}
-                            </span>
-                            <span className="text-xs text-gray-400 font-medium">
-                              {plan.period}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-cyan-400/80 font-mono block mt-1">
-                            {plan.retainerNote}
-                          </span>
-                        </div>
-
-                        {/* Target Audience Box */}
-                        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                            TARGET AUDIENCE:
-                          </span>
-                          <p className="text-xs text-cyan-200 font-medium leading-snug">
-                            {plan.targetAudience}
-                          </p>
-                        </div>
-
-                        {/* Feature Specs */}
-                        <div className="space-y-2.5 pt-1 text-xs">
-                          {plan.features.map((f, fidx) => (
-                            <div key={fidx} className="flex items-start gap-2 text-gray-300">
-                              <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                              <div>
-                                <span className="font-semibold text-white">{f.label}: </span>
-                                <span>{f.value}</span>
+                          <div className="space-y-5">
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400 shrink-0">
+                                <Icon className="w-6 h-6" />
                               </div>
+                              {!plan.popular && plan.badge && (
+                                <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-right">
+                                  {plan.badge}
+                                </span>
+                              )}
                             </div>
-                          ))}
-                        </div>
-                      </div>
 
-                      <div className="pt-6 mt-6 border-t border-white/5">
-                        <button
-                          onClick={() => selectPackageAndEnquire(plan.title, plan.serviceName)}
-                          className={`w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all cursor-pointer ${
-                            plan.popular
-                              ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black hover:opacity-95 shadow-lg shadow-cyan-500/25"
-                              : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
-                          }`}
-                        >
-                          Get Started with {plan.title}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                            <div>
+                              <h3 className="text-xl font-bold text-white tracking-tight">{plan.title}</h3>
+                              {plan.subtitle && (
+                                <p className="text-xs text-cyan-300 font-medium mt-1 leading-relaxed">
+                                  {plan.subtitle}
+                                </p>
+                              )}
+                            </div>
 
-          {/* TAB 4: WEBSITE DEVELOPMENT PACKAGES */}
-          {activeCategory === "web-dev" && (
-            <div className="space-y-12">
-              <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-                <span className="text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-                  CONVERSION-FOCUSED WEB ARCHITECTURE
-                </span>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
-                  Website Development Packages
-                </h2>
-                <p className="text-sm sm:text-base text-gray-400 max-w-2xl mx-auto leading-relaxed">
-                  Modern, lightning-fast, and responsive websites engineered to build trust and convert visitors into active leads.
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-6 items-stretch">
-                {[
-                  {
-                    id: "starter-web",
-                    title: "Starter Business Website",
-                    popular: false,
-                    icon: Laptop,
-                    description: "A clean, modern, and mobile-friendly corporate website designed to establish instant digital credibility.",
-                    price: { INR: "₹25,000", USD: "$300" },
-                    period: "One-Time",
-                    retainerNote: "Fixed Project Scope • No Recurring Dev Fee",
-                    targetAudience: "Startups, Independent Consultants, Local Practices",
-                    serviceName: "Website Design and Development",
-                    features: [
-                      { label: "Pages Included", value: "5–8 Custom Responsive Pages" },
-                      { label: "Tech Stack", value: "Modern Next.js / Tailwind CSS" },
-                      { label: "SEO Baseline", value: "Meta Tags, Schema Markup & Sitemap" },
-                      { label: "Lead Capture", value: "Contact Forms & WhatsApp Direct Chat" },
-                      { label: "Infrastructure", value: "SSL Setup, Domain & High-Speed Cloud" },
-                      { label: "Maintenance", value: "1 Month Complimentary Post-Launch Care" },
-                    ],
-                  },
-                  {
-                    id: "growth-corporate",
-                    title: "Growth Corporate & CMS",
-                    popular: true,
-                    icon: Building2,
-                    description: "Dynamic, scalable corporate web portal with easy-to-use content management, blog architecture, and high conversion funnels.",
-                    price: { INR: "₹45,000", USD: "$550" },
-                    period: "One-Time",
-                    retainerNote: "Milestone-Based Delivery • Fully Custom",
-                    targetAudience: "Growing SMEs, B2B Companies, Healthcare, Schools",
-                    serviceName: "Website Design and Development",
-                    features: [
-                      { label: "Pages Included", value: "10–18 Pages + Dynamic Blog CMS" },
-                      { label: "Interactive UI", value: "Micro-Interactions & Modern Motion" },
-                      { label: "Core Web Vitals", value: "90+ PageSpeed & Speed Optimization" },
-                      { label: "Lead Magnets", value: "CRM Integration, Webhooks & Analytics" },
-                      { label: "Custom Architecture", value: "Tailored Information Architecture" },
-                      { label: "Maintenance", value: "3 Months Dedicated Maintenance & Updates" },
-                    ],
-                  },
-                  {
-                    id: "custom-ecom",
-                    title: "Custom E-Commerce Store",
-                    popular: false,
-                    icon: ShoppingBag,
-                    description: "Full-featured online store engineered for high conversions, effortless checkout, and seamless inventory management.",
-                    price: { INR: "₹75,000", USD: "$900" },
-                    period: "One-Time",
-                    retainerNote: "Turnkey Ecom Delivery • Scalable Store",
-                    targetAudience: "D2C Brands, Retail Chains, Multi-Product Sellers",
-                    serviceName: "Website Design and Development",
-                    features: [
-                      { label: "Store Platform", value: "Shopify / WooCommerce / Headless" },
-                      { label: "Catalog Scale", value: "Unlimited Products, Collections & Filters" },
-                      { label: "Payment & Shipping", value: "Multi-Gateway Integration (Razorpay, etc.)" },
-                      { label: "Conversion Funnels", value: "1-Click Checkout & Cart Recovery" },
-                      { label: "Rich Schemas", value: "Product Schema, Reviews & Merchant Center" },
-                      { label: "Training & Care", value: "Complete Admin Training + 6 Months Support" },
-                    ],
-                  },
-                ].map((plan) => {
-                  const Icon = plan.icon;
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`rounded-3xl p-6 sm:p-7 bg-[#0b0f19] border flex flex-col justify-between transition-all duration-300 relative ${
-                        plan.popular
-                          ? "border-cyan-400 shadow-xl shadow-cyan-500/15 ring-1 ring-cyan-400/50"
-                          : "border-white/10 hover:border-white/20"
-                      }`}
-                    >
-                      {plan.popular && (
-                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-400 text-black font-bold text-[11px] shadow-md tracking-wider uppercase">
-                          MOST POPULAR
-                        </div>
-                      )}
-
-                      <div className="space-y-5">
-                        <div className="flex items-center justify-between pt-1">
-                          <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400">
-                            <Icon className="w-6 h-6" />
-                          </div>
-                        </div>
-
-                        <div>
-                          <h3 className="text-xl font-bold text-white tracking-tight">{plan.title}</h3>
-                          <p className="text-xs text-gray-400 mt-1 leading-relaxed">
-                            {plan.description}
-                          </p>
-                        </div>
-
-                        {/* Price */}
-                        <div className="py-3 border-y border-white/10">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                              {plan.price[currency]}
-                            </span>
-                            <span className="text-xs text-gray-400 font-medium">
-                              {plan.period}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-cyan-400/80 font-mono block mt-1">
-                            {plan.retainerNote}
-                          </span>
-                        </div>
-
-                        {/* Target Audience Box */}
-                        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                            TARGET AUDIENCE:
-                          </span>
-                          <p className="text-xs text-cyan-200 font-medium leading-snug">
-                            {plan.targetAudience}
-                          </p>
-                        </div>
-
-                        {/* Feature Specs */}
-                        <div className="space-y-2.5 pt-1 text-xs">
-                          {plan.features.map((f, fidx) => (
-                            <div key={fidx} className="flex items-start gap-2 text-gray-300">
-                              <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                              <div>
-                                <span className="font-semibold text-white">{f.label}: </span>
-                                <span>{f.value}</span>
+                            {/* Target Audience Box */}
+                            {plan.targetAudience && (
+                              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
+                                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+                                  TARGET AUDIENCE:
+                                </span>
+                                <p className="text-xs text-cyan-200 font-medium leading-snug">
+                                  {plan.targetAudience}
+                                </p>
                               </div>
+                            )}
+
+                            {/* Package Deliverables */}
+                            <div className="space-y-2.5 pt-3 border-t border-white/10 text-xs">
+                              {plan.deliverables.map((item, fidx) => (
+                                <div key={fidx} className="flex items-start gap-2 text-gray-300">
+                                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                                  <span className="leading-relaxed">{item}</span>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                      </div>
+                          </div>
 
-                      <div className="pt-6 mt-6 border-t border-white/5">
-                        <button
-                          onClick={() => selectPackageAndEnquire(plan.title, plan.serviceName)}
-                          className={`w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all cursor-pointer ${
-                            plan.popular
-                              ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black hover:opacity-95 shadow-lg shadow-cyan-500/25"
-                              : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
-                          }`}
-                        >
-                          Get Started with {plan.title}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: META ADS PACKAGES */}
-          {activeCategory === "meta-ads" && (
-            <div className="space-y-12">
-              <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-                <span className="text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-                  META PERFORMANCE ADVERTISING
-                </span>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
-                  Meta Ads (Facebook & Instagram) Packages
-                </h2>
-                <p className="text-sm sm:text-base text-gray-400 max-w-2xl mx-auto leading-relaxed">
-                  Data-driven Facebook and Instagram advertising campaigns engineered to drive brand discovery, qualified leads, and measurable ROAS.
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-6 items-stretch">
-                {[
-                  {
-                    id: "meta-launch",
-                    title: "Meta Launch",
-                    popular: false,
-                    icon: Target,
-                    description: "The essential starting point for launching targeted Facebook & Instagram ads with disciplined budget pacing.",
-                    price: { INR: "₹10,000", USD: "$120" },
-                    period: "/month",
-                    retainerNote: "Management Fee + Ad Spend",
-                    targetAudience: "Emerging Brands, Local Businesses, Early Startups",
-                    serviceName: "Meta Ads (Facebook & Instagram)",
-                    features: [
-                      { label: "Ad Creatives", value: "Up to 6 Custom High-Converting Static Ads" },
-                      { label: "Platforms", value: "Facebook & Instagram Feeds / Stories" },
-                      { label: "Targeting", value: "Core Demographics & Interest Mapping" },
-                      { label: "Pixel & Tracking", value: "Meta Pixel & Baseline Event Setup" },
-                      { label: "Copywriting", value: "2 Tested Ad Copy Angle Variations" },
-                      { label: "Reporting", value: "Monthly Performance & Spend Summary" },
-                    ],
-                  },
-                  {
-                    id: "meta-accelerate",
-                    title: "Meta Accelerate",
-                    popular: true,
-                    icon: Zap,
-                    description: "Scale customer volume and orders with dynamic video hooks, carousel catalog ads, and custom lookalike funnels.",
-                    price: { INR: "₹20,000", USD: "$240" },
-                    period: "/month",
-                    retainerNote: "Management Fee + Ad Spend",
-                    targetAudience: "Growth-Stage Brands, D2C Ecommerce, Lead Gen",
-                    serviceName: "Meta Ads (Facebook & Instagram)",
-                    features: [
-                      { label: "Ad Creatives", value: "12 Creatives (Statics, Carousels & Video Reels)" },
-                      { label: "Audiences", value: "Custom Audiences & Lookalikes (LAL 1-5%)" },
-                      { label: "Tracking Tech", value: "Conversions API (CAPI) & Server Events" },
-                      { label: "A/B Testing", value: "6 Hook & Headline Testing Variations" },
-                      { label: "Funnel Retargeting", value: "Dynamic Catalog & Website Retargeting" },
-                      { label: "Review Cadence", value: "Bi-Weekly Scaling & ROAS Tracking Calls" },
-                    ],
-                  },
-                  {
-                    id: "meta-scale",
-                    title: "Meta Scale & Dominate",
-                    popular: false,
-                    icon: Flame,
-                    description: "Aggressive multi-platform acquisition velocity with omnichannel video sequences, catalog sales, and deep algorithmic retargeting.",
-                    price: { INR: "₹35,000", USD: "$420" },
-                    period: "/month",
-                    retainerNote: "Management Fee + Ad Spend",
-                    targetAudience: "Scaling D2C Leaders, High-Growth Enterprise Brands",
-                    serviceName: "Meta Ads (Facebook & Instagram)",
-                    features: [
-                      { label: "Ad Creatives", value: "20+ Mixed Creatives (High-Production Reels & Motion)" },
-                      { label: "Campaign Strategy", value: "Advantage+ Shopping Campaigns (ASC)" },
-                      { label: "Retention Funnels", value: "Post-Purchase & VIP Retargeting Flows" },
-                      { label: "Deep Attribution", value: "Offline Events & Multi-Touch Attribution" },
-                      { label: "Bidding Precision", value: "Cost-Cap & Real-Time Dayparting Controls" },
-                      { label: "Dedicated Strategist", value: "Senior Meta Ads Strategist & Weekly Sync" },
-                    ],
-                  },
-                ].map((plan) => {
-                  const Icon = plan.icon;
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`rounded-3xl p-6 sm:p-7 bg-[#0b0f19] border flex flex-col justify-between transition-all duration-300 relative ${
-                        plan.popular
-                          ? "border-cyan-400 shadow-xl shadow-cyan-500/15 ring-1 ring-cyan-400/50"
-                          : "border-white/10 hover:border-white/20"
-                      }`}
-                    >
-                      {plan.popular && (
-                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-400 text-black font-bold text-[11px] shadow-md tracking-wider uppercase">
-                          MOST POPULAR
-                        </div>
-                      )}
-
-                      <div className="space-y-5">
-                        <div className="flex items-center justify-between pt-1">
-                          <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400">
-                            <Icon className="w-6 h-6" />
+                          <div className="pt-6 mt-6 border-t border-white/5">
+                            <button
+                              type="button"
+                              onClick={() => selectPackageAndEnquire(plan.title, plan.serviceName)}
+                              className={`w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all cursor-pointer ${plan.popular
+                                ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black hover:opacity-95 shadow-lg shadow-cyan-500/25"
+                                : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
+                                }`}
+                            >
+                              {plan.cta}
+                            </button>
                           </div>
                         </div>
+                      );
+                    })}
+                  </div>
 
-                        <div>
-                          <h3 className="text-xl font-bold text-white tracking-tight">{plan.title}</h3>
-                          <p className="text-xs text-gray-400 mt-1 leading-relaxed">
-                            {plan.description}
-                          </p>
-                        </div>
-
-                        {/* Price */}
-                        <div className="py-3 border-y border-white/10">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                              {plan.price[currency]}
-                            </span>
-                            <span className="text-xs text-gray-400 font-medium">
-                              {plan.period}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-cyan-400/80 font-mono block mt-1">
-                            {plan.retainerNote}
-                          </span>
-                        </div>
-
-                        {/* Target Audience Box */}
-                        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                            TARGET AUDIENCE:
-                          </span>
-                          <p className="text-xs text-cyan-200 font-medium leading-snug">
-                            {plan.targetAudience}
-                          </p>
-                        </div>
-
-                        {/* Feature Specs */}
-                        <div className="space-y-2.5 pt-1 text-xs">
-                          {plan.features.map((f, fidx) => (
-                            <div key={fidx} className="flex items-start gap-2 text-gray-300">
-                              <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                              <div>
-                                <span className="font-semibold text-white">{f.label}: </span>
-                                <span>{f.value}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="pt-6 mt-6 border-t border-white/5">
-                        <button
-                          onClick={() => selectPackageAndEnquire(plan.title, plan.serviceName)}
-                          className={`w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-center transition-all cursor-pointer ${
-                            plan.popular
-                              ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black hover:opacity-95 shadow-lg shadow-cyan-500/25"
-                              : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
-                          }`}
-                        >
-                          Get Started with {plan.title}
-                        </button>
-                      </div>
+                  {activeSection.note && (
+                    <div className="text-center pt-2">
+                      <p className="inline-block text-xs text-cyan-200/90 bg-cyan-500/10 border border-cyan-500/20 px-4 py-2 rounded-full">
+                        {activeSection.note}
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                  )}
+                </div>
+              );
+            })()
           )}
 
           {/* Footnote note */}
@@ -1617,9 +1564,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 06 – PACKAGE COMPARISON TABLE
+          SECTION 12 – PACKAGE COMPARISON TABLE
       ========================================================= */}
-      <section id="comparison-table" className="py-20 md:py-28 relative">
+      <section id="package-comparison" className="py-20 md:py-28 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
@@ -1629,8 +1576,9 @@ export default function PackagesPage() {
               Compare Digital Marketing Packages
             </h2>
             <p className="text-gray-300 text-base sm:text-lg">
-              Review deliverables across our standard packages to choose the scope
-              that best fits your business stage.
+              Review the services included in our combined digital marketing plans
+              to understand which level of support matches your business
+              requirements.
             </p>
           </div>
 
@@ -1639,17 +1587,17 @@ export default function PackagesPage() {
               <thead>
                 <tr className="border-b border-white/10 bg-white/[0.04]">
                   <th className="py-5 px-6 text-sm font-bold text-gray-300 uppercase tracking-wider w-1/4">
-                    Features
+                    Feature
                   </th>
                   <th className="py-5 px-6 text-sm font-bold text-gray-300 text-center w-1/4">
-                    Starter Growth
+                    Business Starter
                   </th>
                   <th className="py-5 px-6 text-sm font-bold text-purple-300 bg-purple-500/10 text-center w-1/4 border-x border-purple-500/30">
                     Business Growth
                     <span className="block text-[11px] text-pink-400 font-normal uppercase mt-0.5">Recommended</span>
                   </th>
                   <th className="py-5 px-6 text-sm font-bold text-gray-300 text-center w-1/4">
-                    Advanced Performance
+                    Business Performance
                   </th>
                 </tr>
               </thead>
@@ -1677,7 +1625,8 @@ export default function PackagesPage() {
                   </td>
                   <td className="py-6 px-6 text-center">
                     <button
-                      onClick={() => scrollTo("enquiry-form")}
+                      type="button"
+                      onClick={() => selectPackageAndEnquire("Business Starter Plan", "Complete Marketing Packages")}
                       className="px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition cursor-pointer"
                     >
                       Enquire
@@ -1685,7 +1634,8 @@ export default function PackagesPage() {
                   </td>
                   <td className="py-6 px-6 text-center bg-purple-500/[0.08] border-x border-purple-500/30">
                     <button
-                      onClick={() => scrollTo("enquiry-form")}
+                      type="button"
+                      onClick={() => selectPackageAndEnquire("Business Growth Plan", "Complete Marketing Packages")}
                       className="px-6 py-2.5 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold shadow-md shadow-purple-600/30 transition cursor-pointer"
                     >
                       Choose Recommended
@@ -1693,7 +1643,8 @@ export default function PackagesPage() {
                   </td>
                   <td className="py-6 px-6 text-center">
                     <button
-                      onClick={() => scrollTo("enquiry-form")}
+                      type="button"
+                      onClick={() => selectPackageAndEnquire("Business Performance Plan", "Complete Marketing Packages")}
                       className="px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition cursor-pointer"
                     >
                       Enquire
@@ -1703,104 +1654,17 @@ export default function PackagesPage() {
               </tbody>
             </table>
           </div>
+
+          <p className="mt-8 text-center text-xs text-gray-400 max-w-3xl mx-auto leading-relaxed">
+            Note: Final service inclusions, monthly quantities, advertising management scope and deliverables will be confirmed in the proposal based on your business requirements.
+          </p>
         </div>
       </section>
 
       {/* =========================================================
-          SECTION 07 – SERVICE-WISE PACKAGES
+          SECTION 13 – CUSTOM DIGITAL MARKETING PACKAGE
       ========================================================= */}
-      <section id="service-packages" className="py-20 md:py-28 bg-[#0a0d16] border-y border-white/5 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-            <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
-              SPECIALIZED SERVICE PLANS
-            </span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
-              Explore Our Digital Marketing Service Packages
-            </h2>
-            <p className="text-gray-300 text-base sm:text-lg">
-              Detailed service pages explaining deliverables, execution strategy,
-              and dedicated roadmaps for individual channels.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              {
-                icon: Search,
-                title: "SEO Packages",
-                url: "/service/seo-company-in-lucknow",
-                desc: "Improve rankings on Google, optimize high-intent keywords, and build organic traffic authority for local and national search.",
-              },
-              {
-                icon: Megaphone,
-                title: "Social Media Packages",
-                url: "/service/social-media-marketing",
-                desc: "Build engaged communities on Instagram, Facebook, and LinkedIn with thumb-stopping creative graphics and content planning.",
-              },
-              {
-                icon: MousePointerClick,
-                title: "Google Ads Packages",
-                url: "/service/pay-per-click-services",
-                desc: "High-ROI PPC search, display, and shopping campaigns designed to reach buyers actively looking for your products or services.",
-              },
-              {
-                icon: Laptop,
-                title: "Website Development Packages",
-                url: "/service/website-design-and-development",
-                desc: "Modern corporate websites, landing pages, and web applications built for blazing speed, mobile usability, and conversions.",
-              },
-              {
-                icon: Store,
-                title: "Ecommerce Marketing Packages",
-                url: "/service/ecommerce-marketing",
-                desc: "Full-funnel growth for online stores combining product SEO, Google Shopping, dynamic catalog ads, and cart recovery.",
-              },
-              {
-                icon: Palette,
-                title: "Graphic Design Packages",
-                url: "/service/graphic-designing-services",
-                desc: "Impactful brand identity design, marketing collaterals, social creatives, packaging, and business branding visual assets.",
-              },
-            ].map((srv, idx) => {
-              const Icon = srv.icon;
-              return (
-                <div
-                  key={idx}
-                  className="rounded-2xl p-7 bg-white/[0.03] border border-white/10 hover:border-purple-500/40 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 group"
-                >
-                  <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center">
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors">
-                      {srv.title}
-                    </h3>
-                    <p className="text-sm text-gray-300 leading-relaxed font-normal">
-                      {srv.desc}
-                    </p>
-                  </div>
-
-                  <div className="pt-6 mt-6 border-t border-white/5">
-                    <Link
-                      href={srv.url}
-                      className="inline-flex items-center gap-2 text-sm font-semibold text-purple-400 hover:text-purple-300 transition-colors group-hover:translate-x-1 duration-200"
-                    >
-                      <span>View Service Details</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================
-          SECTION 08 – CUSTOM DIGITAL MARKETING SOLUTIONS
-      ========================================================= */}
-      <section className="py-20 md:py-28 relative">
+      <section id="custom-marketing-package" className="py-20 md:py-28 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl p-8 sm:p-12 md:p-16 bg-gradient-to-br from-purple-950/40 via-[#101328] to-indigo-950/40 border border-purple-500/30 relative overflow-hidden">
             <div className="grid lg:grid-cols-12 gap-10 items-center">
@@ -1812,20 +1676,26 @@ export default function PackagesPage() {
                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight">
                   Need a Custom Digital Marketing Package?
                 </h2>
-                <p className="text-gray-300 text-base sm:text-lg leading-relaxed">
-                  Every business has different goals, audiences and marketing
-                  requirements. If the available packages do not match your needs,
-                  Digital Nawab can help you plan a customised digital marketing
-                  solution based on your objectives, industry, budget and
-                  preferred services.
-                </p>
+                <div className="space-y-3 text-gray-300 text-base sm:text-lg leading-relaxed">
+                  <p>
+                    Every business has different marketing priorities. You may
+                    need SEO to improve organic visibility, paid advertising to
+                    generate enquiries, social media management to build your
+                    brand, or a combination of multiple services.
+                  </p>
+                  <p>
+                    Digital Nawab helps you create a customized digital marketing
+                    plan based on your business goals, industry, target
+                    audience, service requirements and available budget.
+                  </p>
+                </div>
 
                 <div className="grid sm:grid-cols-2 gap-4 pt-2">
                   {[
-                    "Solutions based on business requirements.",
-                    "Flexible service combinations.",
-                    "Defined scope and deliverables.",
-                    "Clear proposal before starting work.",
+                    "Choose individual services or combine multiple marketing channels.",
+                    "Get a clearly defined scope of work and deliverables.",
+                    "Plan activities according to your business priorities.",
+                    "Receive a customized proposal before work begins.",
                   ].map((pt, i) => (
                     <div key={i} className="flex items-start gap-2.5 text-sm text-gray-200">
                       <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
@@ -1836,7 +1706,8 @@ export default function PackagesPage() {
 
                 <div className="pt-4">
                   <button
-                    onClick={() => scrollTo("enquiry-form")}
+                    type="button"
+                    onClick={() => selectPackageAndEnquire("Custom Digital Marketing Package", "Other / Custom Requirements")}
                     className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold text-sm sm:text-base hover:opacity-95 transition-all shadow-xl shadow-purple-600/30 cursor-pointer"
                   >
                     <span>Build My Custom Package</span>
@@ -1880,9 +1751,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 09 – OUR WORKING PROCESS
+          SECTION 14 – HOW WE WORK
       ========================================================= */}
-      <section className="py-20 md:py-28 bg-[#0a0d16] border-y border-white/5 relative">
+      <section id="how-we-work" className="py-20 md:py-28 bg-[#0a0d16] border-y border-white/5 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
@@ -1922,7 +1793,7 @@ export default function PackagesPage() {
               {
                 step: "05",
                 title: "Monitor Performance",
-                desc: "Continuously track keyword rankings, conversion funnels, and ad efficiency.",
+                desc: "Track relevant keyword visibility, website traffic, conversion activity, and advertising performance.",
               },
               {
                 step: "06",
@@ -1952,9 +1823,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 10 – SERVICES WE OFFER
+          SECTION 15 – AGENCY CAPABILITIES
       ========================================================= */}
-      <section className="py-20 md:py-28 relative">
+      <section id="agency-capabilities" className="py-20 md:py-28 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
@@ -1967,8 +1838,9 @@ export default function PackagesPage() {
               Explore the full range of digital capabilities available from
               Digital Nawab.
             </p>
-            <p className="text-xs text-purple-300/80 bg-purple-500/10 inline-block px-4 py-1.5 rounded-full border border-purple-500/20">
-              * These represent our agency capabilities and are tailored into agreed package deliverables based on your chosen scope.
+            <p className="text-xs text-purple-300/90 bg-purple-500/10 inline-block px-4 py-1.5 rounded-full border border-purple-500/20">
+              Note: These represent agency capabilities. Actual package inclusions
+              depend on the agreed scope of work.
             </p>
           </div>
 
@@ -1985,7 +1857,7 @@ export default function PackagesPage() {
               { name: "Content Marketing", link: "/service/seo-company-in-lucknow", icon: FileText },
               { name: "Graphic Designing", link: "/service/graphic-designing-services", icon: Palette },
               { name: "Lead Generation", link: "/service/direct-marketing", icon: UserCheck },
-              { name: "AI Search Optimization", link: "/blog", icon: Sparkles },
+              { name: "AI Search Optimization", link: "/service/seo-company-in-lucknow", icon: Sparkles },
             ].map((srv, idx) => {
               const Icon = srv.icon;
               return (
@@ -2010,9 +1882,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 11 – INDUSTRIES WE SERVE
+          SECTION 16 – INDUSTRIES WE SERVE
       ========================================================= */}
-      <section className="py-20 md:py-28 bg-[#0a0d16] border-y border-white/5 relative">
+      <section id="industries-we-serve" className="py-20 md:py-28 bg-[#0a0d16] border-y border-white/5 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
@@ -2093,9 +1965,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 12 – WHY CHOOSE DIGITAL NAWAB
+          SECTION 17 – WHY CHOOSE DIGITAL NAWAB
       ========================================================= */}
-      <section className="py-20 md:py-28 relative">
+      <section id="why-choose-digital-nawab" className="py-20 md:py-28 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
@@ -2169,13 +2041,13 @@ export default function PackagesPage() {
           <div className="mt-12 rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-purple-950/30 via-slate-900 to-indigo-950/30 border border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-1 text-center md:text-left">
               <div className="text-white font-bold text-base sm:text-lg">
-                Digital Nawab · Verified Agency Office
+                Digital Nawab Office – Lucknow
               </div>
               <div className="text-sm text-gray-300">
                 B12 A, L. Road, Mahanagar, Lucknow, Uttar Pradesh 226006
               </div>
               <div className="text-xs text-purple-300">
-                Phone: 08860757649 | +91 93356 21987 • Email: wedigitalnawab@gmail.com
+                Phone: +91 88607 57649 | +91 99366 63337 • Email: wedigitalnawab@gmail.com
               </div>
             </div>
             <Link
@@ -2189,9 +2061,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 13 – FREQUENTLY ASKED QUESTIONS
+          SECTION 18 – FREQUENTLY ASKED QUESTIONS
       ========================================================= */}
-      <section className="py-20 md:py-28 bg-[#0a0d16] border-y border-white/5 relative">
+      <section id="packages-faq" className="py-20 md:py-28 bg-[#0a0d16] border-y border-white/5 relative">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
             <span className="text-xs font-semibold tracking-widest text-purple-400 uppercase">
@@ -2220,12 +2092,11 @@ export default function PackagesPage() {
                     aria-expanded={isOpen}
                   >
                     <span className="text-base sm:text-lg font-bold text-white">
-                      {faq.q}
+                      {idx + 1}. {faq.q}
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 text-purple-400 shrink-0 transition-transform duration-200 ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
+                      className={`w-5 h-5 text-purple-400 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </button>
 
@@ -2251,9 +2122,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 14 – FINAL CTA BANNER
+          SECTION 19 – FINAL CALL TO ACTION
       ========================================================= */}
-      <section className="py-20 md:py-24 relative bg-gradient-to-r from-purple-900 via-[#1e133d] to-indigo-950 border-b border-purple-500/20">
+      <section id="packages-final-cta" className="py-20 md:py-24 relative bg-gradient-to-r from-purple-900 via-[#1e133d] to-indigo-950 border-b border-purple-500/20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <span className="text-xs font-semibold tracking-widest text-orange-400 uppercase">
             TAKE THE NEXT STEP
@@ -2262,20 +2133,21 @@ export default function PackagesPage() {
             Ready to Choose the Right Digital Marketing Package?
           </h2>
           <p className="text-base sm:text-lg text-purple-100 max-w-2xl mx-auto leading-relaxed">
-            Let's discuss your business goals and find a digital marketing solution
+            Let&apos;s discuss your business goals and find a digital marketing solution
             that fits your requirements, audience and budget.
           </p>
 
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
-              onClick={() => scrollTo("enquiry-form")}
+              type="button"
+              onClick={() => scrollTo("packages-contact-form")}
               className="w-full sm:w-auto px-9 py-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-black font-extrabold text-sm sm:text-base shadow-xl shadow-orange-500/30 transition-all hover:scale-105 cursor-pointer"
             >
               Get a Custom Quote
             </button>
 
             <a
-              href="tel:08860757649"
+              href="tel:+918860757649"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm sm:text-base transition-all backdrop-blur-md cursor-pointer"
             >
               <Phone className="w-4 h-4 text-purple-300" />
@@ -2286,9 +2158,9 @@ export default function PackagesPage() {
       </section>
 
       {/* =========================================================
-          SECTION 15 – ENQUIRY FORM
+          SECTION 20 – CONTACT & QUOTATION FORM
       ========================================================= */}
-      <section id="enquiry-form" className="py-20 md:py-28 relative">
+      <section id="packages-contact-form" className="py-20 md:py-28 relative">
         <Toaster position="top-right" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-12 items-start">
@@ -2322,10 +2194,10 @@ export default function PackagesPage() {
                   <Phone className="w-5 h-5 text-orange-400 shrink-0 mt-1" />
                   <div>
                     <div className="text-xs text-gray-400 uppercase tracking-wider">Phone Enquiries</div>
-                    <div className="text-sm font-semibold text-white mt-0.5">
-                      <a href="tel:08860757649" className="hover:text-purple-300 transition">08860757649</a>
-                      {" "}|{" "}
-                      <a href="tel:+919335621987" className="hover:text-purple-300 transition">+91 93356 21987</a>
+                    <div className="text-sm font-semibold text-white mt-0.5 space-x-2">
+                      <a href="tel:+918860757649" className="hover:text-purple-300 transition">+91 88607 57649</a>
+                      <span>|</span>
+                      <a href="tel:+919936663337" className="hover:text-purple-300 transition">+91 99366 63337</a>
                     </div>
                   </div>
                 </div>
@@ -2343,10 +2215,10 @@ export default function PackagesPage() {
                 </div>
               </div>
 
-              {/* Working Hours / Direct Response Assurance */}
+              {/* Direct Response Note */}
               <div className="rounded-xl p-4 bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                <span>Quick Response Time: We usually review requirements within 24-48 business hours.</span>
+                <span>Our team reviews submitted package enquiries during business working hours.</span>
               </div>
             </div>
 
@@ -2363,16 +2235,17 @@ export default function PackagesPage() {
                       Your package enquiry has been successfully submitted. Our team will review your requirements and get in touch with you shortly.
                     </p>
                     <button
+                      type="button"
                       onClick={() => setSubmitSuccess(false)}
-                      className="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition"
+                      className="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition cursor-pointer"
                     >
                       Submit Another Enquiry
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* 1. Full Name & 2. Business Name */}
                     <div className="grid sm:grid-cols-2 gap-5">
-                      {/* Full Name */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-300 mb-2">
                           Full Name <span className="text-rose-400">*</span>
@@ -2383,16 +2256,14 @@ export default function PackagesPage() {
                           value={formData.fullName}
                           onChange={handleInputChange}
                           placeholder="e.g. Rahul Sharma"
-                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
-                            formErrors.fullName ? "border-rose-500" : "border-white/15 focus:border-purple-400"
-                          } text-white text-sm outline-none transition`}
+                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${formErrors.fullName ? "border-rose-500" : "border-white/15 focus:border-purple-400"
+                            } text-white text-sm outline-none transition`}
                         />
                         {formErrors.fullName && (
                           <p className="text-xs text-rose-400 mt-1">{formErrors.fullName}</p>
                         )}
                       </div>
 
-                      {/* Business Name */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-300 mb-2">
                           Business Name <span className="text-rose-400">*</span>
@@ -2403,9 +2274,8 @@ export default function PackagesPage() {
                           value={formData.businessName}
                           onChange={handleInputChange}
                           placeholder="e.g. Apex Health Clinic"
-                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
-                            formErrors.businessName ? "border-rose-500" : "border-white/15 focus:border-purple-400"
-                          } text-white text-sm outline-none transition`}
+                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${formErrors.businessName ? "border-rose-500" : "border-white/15 focus:border-purple-400"
+                            } text-white text-sm outline-none transition`}
                         />
                         {formErrors.businessName && (
                           <p className="text-xs text-rose-400 mt-1">{formErrors.businessName}</p>
@@ -2413,8 +2283,8 @@ export default function PackagesPage() {
                       </div>
                     </div>
 
+                    {/* 3. Email Address & 4. Phone Number with country code */}
                     <div className="grid sm:grid-cols-2 gap-5">
-                      {/* Email Address */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-300 mb-2">
                           Email Address <span className="text-rose-400">*</span>
@@ -2425,38 +2295,51 @@ export default function PackagesPage() {
                           value={formData.email}
                           onChange={handleInputChange}
                           placeholder="name@company.com"
-                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
-                            formErrors.email ? "border-rose-500" : "border-white/15 focus:border-purple-400"
-                          } text-white text-sm outline-none transition`}
+                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${formErrors.email ? "border-rose-500" : "border-white/15 focus:border-purple-400"
+                            } text-white text-sm outline-none transition`}
                         />
                         {formErrors.email && (
                           <p className="text-xs text-rose-400 mt-1">{formErrors.email}</p>
                         )}
                       </div>
 
-                      {/* Phone Number */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-300 mb-2">
                           Phone Number <span className="text-rose-400">*</span>
                         </label>
-                        <input
-                          type="tel"
-                          name="phone"
-                          value={formData.phone}
-                          onChange={handleInputChange}
-                          placeholder="08860757649"
-                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
-                            formErrors.phone ? "border-rose-500" : "border-white/15 focus:border-purple-400"
-                          } text-white text-sm outline-none transition`}
-                        />
+                        <div className="flex gap-2">
+                          <select
+                            name="countryCode"
+                            value={formData.countryCode}
+                            onChange={handleInputChange}
+                            aria-label="Country Code"
+                            className="w-24 shrink-0 px-2.5 py-3 rounded-xl bg-[#111625] border border-white/15 focus:border-purple-400 text-white text-sm outline-none transition cursor-pointer"
+                          >
+                            <option value="+91">+91 (IN)</option>
+                            <option value="+1">+1 (US)</option>
+                            <option value="+44">+44 (UK)</option>
+                            <option value="+971">+971 (UAE)</option>
+                            <option value="+61">+61 (AU)</option>
+                            <option value="+65">+65 (SG)</option>
+                          </select>
+                          <input
+                            type="tel"
+                            name="phone"
+                            value={formData.phone}
+                            onChange={handleInputChange}
+                            placeholder="88607 57649"
+                            className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${formErrors.phone ? "border-rose-500" : "border-white/15 focus:border-purple-400"
+                              } text-white text-sm outline-none transition`}
+                          />
+                        </div>
                         {formErrors.phone && (
                           <p className="text-xs text-rose-400 mt-1">{formErrors.phone}</p>
                         )}
                       </div>
                     </div>
 
+                    {/* 5. Website URL (Optional) & 6. Business Location (Required) */}
                     <div className="grid sm:grid-cols-2 gap-5">
-                      {/* Website URL (Optional) */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-300 mb-2">
                           Website URL <span className="text-gray-500">(Optional)</span>
@@ -2471,7 +2354,27 @@ export default function PackagesPage() {
                         />
                       </div>
 
-                      {/* Monthly Marketing Budget (Optional) */}
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-300 mb-2">
+                          Business Location <span className="text-rose-400">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          name="businessLocation"
+                          value={formData.businessLocation}
+                          onChange={handleInputChange}
+                          placeholder="e.g. Lucknow, Uttar Pradesh"
+                          className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${formErrors.businessLocation ? "border-rose-500" : "border-white/15 focus:border-purple-400"
+                            } text-white text-sm outline-none transition`}
+                        />
+                        {formErrors.businessLocation && (
+                          <p className="text-xs text-rose-400 mt-1">{formErrors.businessLocation}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 7. Monthly Marketing Budget & 8. Monthly Advertising Budget */}
+                    <div className="grid sm:grid-cols-2 gap-5">
                       <div>
                         <label className="block text-xs font-semibold text-gray-300 mb-2">
                           Monthly Marketing Budget <span className="text-gray-500">(Optional)</span>
@@ -2486,48 +2389,63 @@ export default function PackagesPage() {
                           <option value="Under ₹25,000 / month">Under ₹25,000 / month</option>
                           <option value="₹25,000 – ₹50,000 / month">₹25,000 – ₹50,000 / month</option>
                           <option value="₹50,000 – ₹1,00,000 / month">₹50,000 – ₹1,00,000 / month</option>
-                          <option value="₹1,00,000+ / month">₹1,00,000+ / month (Enterprise)</option>
+                          <option value="₹1,00,000+ / month">₹1,00,000+ / month</option>
                           <option value="Custom Project Scope">Custom Project Scope</option>
                         </select>
                       </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-300 mb-2">
+                          Monthly Advertising Budget <span className="text-gray-500">(Optional, separate from agency fees)</span>
+                        </label>
+                        <input
+                          type="text"
+                          name="adBudget"
+                          value={formData.adBudget}
+                          onChange={handleInputChange}
+                          placeholder="e.g. ₹20,000 – ₹50,000 / month"
+                          className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 focus:border-purple-400 text-white text-sm outline-none transition"
+                        />
+                      </div>
                     </div>
 
-                    {/* Service Required (Select Dropdown) */}
+                    {/* 9. Services Required (Required, multiple selection) */}
                     <div>
                       <label className="block text-xs font-semibold text-gray-300 mb-2">
-                        Services Required <span className="text-rose-400">*</span>
+                        Services Required <span className="text-rose-400">*</span>{" "}
+                        <span className="text-gray-500 font-normal">(Select all that apply)</span>
                       </label>
-                      <div className="relative">
-                        <select
-                          name="service"
-                          value={formData.service}
-                          onChange={handleInputChange}
-                          className={`w-full px-4 py-3 rounded-xl bg-[#111625] border ${
-                            formErrors.service ? "border-rose-500" : "border-white/15 focus:border-purple-400"
-                          } text-white text-sm outline-none transition cursor-pointer appearance-none pr-10`}
-                        >
-                          <option value="" className="bg-[#111625] text-gray-400">Select a service or package</option>
-                          <option value="SEO Packages" className="bg-[#111625] text-white">SEO Packages</option>
-                          <option value="Social Media Packages" className="bg-[#111625] text-white">Social Media Packages</option>
-                          <option value="Google Ads Packages" className="bg-[#111625] text-white">Google Ads Packages</option>
-                          <option value="Website Development Packages" className="bg-[#111625] text-white">Website Development Packages</option>
-                          <option value="Meta Ads Packages" className="bg-[#111625] text-white">Meta Ads Packages</option>
-                          <option value="Complete Marketing Packages" className="bg-[#111625] text-white">Complete Marketing Packages</option>
-                          <option value="Ecommerce Marketing" className="bg-[#111625] text-white">Ecommerce Marketing</option>
-                          <option value="Lead Generation" className="bg-[#111625] text-white">Lead Generation</option>
-                          <option value="Graphic Design & Branding" className="bg-[#111625] text-white">Graphic Design & Branding</option>
-                          <option value="Other / Custom Requirements" className="bg-[#111625] text-white">Other / Custom Requirements</option>
-                        </select>
-                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
-                          <ChevronDown className="w-4 h-4" />
-                        </div>
+                      <div
+                        className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3.5 rounded-xl bg-[#111625]/70 border ${formErrors.services ? "border-rose-500" : "border-white/15"
+                          }`}
+                      >
+                        {PACKAGE_SERVICE_OPTIONS.map((serviceOption) => {
+                          const checked = formData.services.includes(serviceOption);
+                          return (
+                            <label
+                              key={serviceOption}
+                              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xs sm:text-sm cursor-pointer transition-all ${checked
+                                ? "bg-purple-500/20 border-purple-400/60 text-white font-semibold"
+                                : "bg-white/[0.02] border-white/10 text-gray-300 hover:bg-white/[0.05]"
+                                }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleServiceSelection(serviceOption)}
+                                className="rounded bg-white/10 border-white/20 text-purple-600 focus:ring-0 cursor-pointer"
+                              />
+                              <span>{serviceOption}</span>
+                            </label>
+                          );
+                        })}
                       </div>
-                      {formErrors.service && (
-                        <p className="text-xs text-rose-400 mt-1">{formErrors.service}</p>
+                      {formErrors.services && (
+                        <p className="text-xs text-rose-400 mt-1">{formErrors.services}</p>
                       )}
                     </div>
 
-                    {/* Requirements / Message (Optional) */}
+                    {/* 10. Tell Us About Your Requirements (Optional) */}
                     <div>
                       <label className="block text-xs font-semibold text-gray-300 mb-2">
                         Tell Us About Your Requirements <span className="text-gray-500">(Optional)</span>
@@ -2542,7 +2460,7 @@ export default function PackagesPage() {
                       />
                     </div>
 
-                    {/* Privacy Policy Consent */}
+                    {/* 11. Privacy Policy Consent (Required) */}
                     <div>
                       <label className="flex items-start gap-2.5 cursor-pointer">
                         <input
@@ -2553,7 +2471,7 @@ export default function PackagesPage() {
                           className="mt-1 rounded bg-white/10 border-white/20 text-purple-600 focus:ring-0 cursor-pointer"
                         />
                         <span className="text-xs text-gray-400 leading-relaxed">
-                          I agree to Digital Nawab's{" "}
+                          I agree to Digital Nawab&apos;s{" "}
                           <Link href="/privacy-policy" className="text-purple-400 underline hover:text-purple-300">
                             Privacy Policy
                           </Link>{" "}

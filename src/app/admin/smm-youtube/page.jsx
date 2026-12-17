@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Plus, Pencil, Trash2, X, Youtube, UploadCloud, Tag } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function SmmYoutubePage() {
+  const { can } = useAdminAuth();
+  const canView = can("smm_youtube.view");
+  const canCreate = can("smm_youtube.create");
+  const canEdit = can("smm_youtube.edit");
+  const canDelete = can("smm_youtube.delete");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -31,6 +37,10 @@ export default function SmmYoutubePage() {
   const editFileInputRef = useRef(null);
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/smm-youtube");
@@ -56,7 +66,7 @@ export default function SmmYoutubePage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const handleCreateImage = (file) => {
     if (!file) return;
@@ -130,6 +140,7 @@ export default function SmmYoutubePage() {
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setEditHeading(item.heading || "");
     setEditDescription(item.description || "");
@@ -173,6 +184,7 @@ export default function SmmYoutubePage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this YouTube marketing service?")) return;
     try {
       const res = await fetch(`/api/admin/smm-youtube/${id}`, {
@@ -201,7 +213,7 @@ export default function SmmYoutubePage() {
             Manage YouTube channel management, video SEO, shorts promotion, and subscribers boost
           </p>
         </div>
-        {!showCreate && !editId && (
+        {canCreate && !showCreate && !editId && (
           <button
             onClick={() => setShowCreate(true)}
             className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
@@ -232,7 +244,7 @@ export default function SmmYoutubePage() {
       )}
 
       {/* Create Form */}
-      {showCreate && (
+      {canCreate && showCreate && (
         <div className="mb-8 bg-white dark:bg-zinc-900 rounded-2xl shadow-lg border-t-4 border-red-600 p-6 border-x border-b border-gray-200 dark:border-zinc-800">
           <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-zinc-800 mb-6">
             <h2 className="text-2xl font-bold text-red-600">Create YouTube Marketing Item</h2>
@@ -595,20 +607,24 @@ export default function SmmYoutubePage() {
               </div>
 
               <div className="p-4 bg-gray-50 dark:bg-zinc-800/50 border-t border-gray-100 dark:border-zinc-800 flex justify-end gap-2">
-                <button
-                  onClick={() => startEditing(item)}
-                  className="px-3 py-1.5 text-xs font-semibold border border-red-300 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-md transition flex items-center gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-900/50 rounded-md transition flex items-center gap-1.5 border border-red-200 dark:border-red-900/50"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={() => startEditing(item)}
+                    className="px-3 py-1.5 text-xs font-semibold border border-red-300 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-md transition flex items-center gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="px-3 py-1.5 text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-900/50 rounded-md transition flex items-center gap-1.5 border border-red-200 dark:border-red-900/50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           ))}

@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { X, Plus, Pencil, Trash2, MapPin, ImagePlus } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function CityProjectsPage() {
+  const { can } = useAdminAuth();
+  const canView = can("city_projects.view");
+  const canCreate = can("city_projects.create");
+  const canEdit = can("city_projects.edit");
+  const canDelete = can("city_projects.delete");
   const [projects, setProjects] = useState([]);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +33,10 @@ export default function CityProjectsPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [pRes, cRes] = await Promise.all([
@@ -47,7 +57,7 @@ export default function CityProjectsPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -61,6 +71,7 @@ export default function CityProjectsPage() {
   };
 
   const openAddForm = () => {
+    if (!canCreate) return;
     setFormData({
       city_id: "",
       tag: "",
@@ -79,6 +90,7 @@ export default function CityProjectsPage() {
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setFormData({
       city_id: item.city_id || "",
@@ -153,6 +165,7 @@ export default function CityProjectsPage() {
   };
 
   const destroyItem = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Project?")) return;
     try {
       const res = await fetch(`/api/admin/city-projects/${id}`, { method: "DELETE" });
@@ -180,7 +193,7 @@ export default function CityProjectsPage() {
           <h1 className="text-3xl font-bold text-gray-900">Projects We Developed In Past</h1>
           <p className="text-sm text-gray-500 mt-1">Showcase delivered client projects categorized by city</p>
         </div>
-        {!showForm && (
+        {canCreate && !showForm && (
           <button
             onClick={openAddForm}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
@@ -396,12 +409,14 @@ export default function CityProjectsPage() {
       {Object.keys(grouped).length === 0 && !showForm && (
         <div className="text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
           <p className="text-gray-500 mb-4">No projects yet.</p>
-          <button
-            onClick={openAddForm}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-          >
-            <Plus className="w-4 h-4" /> Add your first Project
-          </button>
+          {canCreate && (
+            <button
+              onClick={openAddForm}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+            >
+              <Plus className="w-4 h-4" /> Add your first Project
+            </button>
+          )}
         </div>
       )}
 
@@ -432,22 +447,28 @@ export default function CityProjectsPage() {
                 <div className="p-4">
                   <div className="flex justify-between items-start gap-2 mb-1">
                     <p className="font-semibold text-gray-900">{p.heading}</p>
-                    <div className="flex gap-1 shrink-0">
-                      <button
-                        onClick={() => startEditing(p)}
-                        className="p-1 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded transition-colors"
-                        title="Edit"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => destroyItem(p.id)}
-                        className="p-1 border border-gray-200 hover:bg-red-50 text-red-500 rounded transition-colors"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {(canEdit || canDelete) && (
+                      <div className="flex gap-1 shrink-0">
+                        {canEdit && (
+                          <button
+                            onClick={() => startEditing(p)}
+                            className="p-1 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded transition-colors"
+                            title="Edit"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => destroyItem(p.id)}
+                            className="p-1 border border-gray-200 hover:bg-red-50 text-red-500 rounded transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <p className="text-xs text-gray-500 mb-3 line-clamp-2">
                     {p.sub_heading}

@@ -22,6 +22,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
+import InstagramReelsSection from "./InstagramReelsSection";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -67,7 +68,7 @@ const cultureCards = [
   },
 ];
 
-export default function GalleryPageClient({ initialItems = [] }) {
+export default function GalleryPageClient({ initialItems = [], initialReels = [] }) {
   const [items, setItems] = useState(initialItems);
   const [loading, setLoading] = useState(initialItems.length === 0);
   const [activeCategory, setActiveCategory] = useState("All");
@@ -199,7 +200,7 @@ export default function GalleryPageClient({ initialItems = [] }) {
         {/* Background Existing Team Image + Atmospheric Dark Overlay */}
         <div className="pointer-events-none absolute inset-0">
           <img
-            src="/assets/images/about/team-office.jpg"
+            src="/assets/images/about/about-office.webp"
             alt="Digital Nawab Team Workspace"
             className="w-full h-full object-cover object-center opacity-20 scale-105"
           />
@@ -351,11 +352,10 @@ export default function GalleryPageClient({ initialItems = [] }) {
                       setVisibleCount(ITEMS_PER_PAGE);
                       setLightboxIndex(null);
                     }}
-                    className={`relative shrink-0 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-colors duration-200 border cursor-pointer ${
-                      isActive
+                    className={`relative shrink-0 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-colors duration-200 border cursor-pointer ${isActive
                         ? "text-white border-purple-400/60"
                         : "text-gray-300 border-white/10 bg-white/[0.04] hover:bg-white/[0.09] hover:text-white hover:border-white/25"
-                    }`}
+                      }`}
                   >
                     {isActive && (
                       <motion.span
@@ -371,11 +371,10 @@ export default function GalleryPageClient({ initialItems = [] }) {
                     <span className="relative z-10 flex items-center gap-2 font-semibold">
                       <span>{cat.name}</span>
                       <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full ${
-                          isActive
+                        className={`text-[11px] px-2 py-0.5 rounded-full ${isActive
                             ? "bg-black/25 text-white"
                             : "bg-white/10 text-gray-400"
-                        }`}
+                          }`}
                       >
                         {cat.count}
                       </span>
@@ -497,6 +496,11 @@ export default function GalleryPageClient({ initialItems = [] }) {
           </>
         )}
       </section>
+
+      {/* =================================================================== */}
+      {/* 2.5 INSTAGRAM REELS SECTION                                         */}
+      {/* =================================================================== */}
+      <InstagramReelsSection initialReels={initialReels} />
 
       {/* =================================================================== */}
       {/* 3. SECTION A: MORE THAN JUST WORK (OUR CULTURE)                     */}
@@ -705,9 +709,8 @@ export default function GalleryPageClient({ initialItems = [] }) {
                 src={resolveAssetUrl(selectedItem.image)}
                 alt={selectedItem.alt_text || selectedItem.title}
                 onClick={() => setIsZoomed((z) => !z)}
-                className={`max-h-[72vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl border border-white/10 select-none ${
-                  isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
-                }`}
+                className={`max-h-[72vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl border border-white/10 select-none ${isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+                  }`}
               />
 
               {filteredItems.length > 1 && (

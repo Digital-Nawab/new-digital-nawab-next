@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query, queryOne, insert, update, deleteById } from '../database/db.js';
-import { getAuthUser } from '../middleware/auth.js';
+import { authorizeRequest } from '../middleware/auth.js';
 import { saveUploadFile, deleteUploadedFile } from './upload.js';
 
 const NO_CACHE_HEADERS = {
@@ -14,6 +14,65 @@ function jsonResponse(data, init = {}) {
   return NextResponse.json(data, { ...init, headers });
 }
 
+const TABLE_PERMISSION_MAP = {
+  blogs: 'blogs',
+  gallery: 'gallery',
+  instagram_reels: 'instagram_reels',
+  services: 'services',
+  subservices: 'services',
+  careers: 'career',
+  packages: 'packages',
+  package_features: 'packages',
+  projects: 'projects',
+  our_team: 'team',
+  tags: 'tags',
+  contact_details: 'contact_details',
+  home_heros: 'hero_section',
+  home_abouts: 'home_about',
+  technology: 'technologies',
+  faqs: 'faqs',
+  vision_mission: 'vision_mission',
+  creatives: 'creatives',
+  graphic_logo: 'graphics_logo',
+  home_projects: 'home_projects',
+  seo_digital: 'seo_digital',
+  seo_forms: 'seo_forms',
+  seo_highlights: 'seo_highlights',
+  seo_optimizations: 'seo_optimization',
+  seo_processes: 'seo_processes',
+  seo_services: 'seo_services',
+  seo_strategies: 'seo_strategy',
+  dev_commerces: 'dev_commerce',
+  dev_cornerstones: 'dev_cornerstone',
+  dev_innovations: 'dev_innovation',
+  dev_maintains: 'dev_maintain',
+  dev_steps: 'dev_step',
+  google_compaigns: 'google_campaigns',
+  google_media: 'google_media',
+  google_ppc: 'google_ppc',
+  sm_benefits: 'smm_benefit',
+  sm_facebook: 'smm_facebook',
+  sm_youtube: 'smm_youtube',
+  social_our_service: 'social_service',
+  cities: 'cities',
+  approaches: 'approaches',
+  strategic_approaches: 'strategic_approaches',
+  city_services: 'city_services',
+  pricing_sections: 'pricing_sections',
+  how_we_works: 'how_we_works',
+  city_projects: 'city_projects',
+  why_choose_us: 'why_choose_us',
+  city_faqs: 'city_faqs',
+  city_testimonials: 'city_testimonials',
+};
+
+function resolveRequiredPermissions(permissionModule, table, action) {
+  const mod = permissionModule || TABLE_PERMISSION_MAP[table];
+  if (!mod) return [];
+  const modules = Array.isArray(mod) ? mod : [mod];
+  return modules.map((m) => `${m}.${action}`);
+}
+
 /**
  * Creates standardized Next.js route handlers for CRUD on a table.
  */
@@ -24,25 +83,19 @@ export function createCrudHandlers(options) {
     orderBy = 'id DESC',
     jsonFields = [],
     fileFields = [], // [{ name: 'image', dir: 'assets/images/...' }]
-    allowedRoles = ['admin'],
+    allowedRoles = [],
+    permissionModule = null,
     transformItem = (item) => item,
     beforeSave = async (data, isUpdate) => data,
     afterDelete = async (item) => {},
   } = options;
 
-  async function checkPermission(req) {
-    const user = await getAuthUser(req);
-    if (!user) {
-      return { allowed: false, response: jsonResponse({ status: false, message: 'Unauthenticated' }, { status: 401 }) };
-    }
-    const isAdmin = user.roles.includes('admin') || user.roles.includes('Super Admin');
-    if (!isAdmin && allowedRoles.length > 0) {
-      const hasRole = allowedRoles.some((r) => user.roles.includes(r));
-      if (!hasRole) {
-        return { allowed: false, response: jsonResponse({ status: false, message: 'Forbidden' }, { status: 403 }) };
-      }
-    }
-    return { allowed: true, user };
+  async function checkPermission(req, action = 'view') {
+    const permissions = resolveRequiredPermissions(permissionModule, table, action);
+    return await authorizeRequest(req, {
+      permissions,
+      roles: permissions.length === 0 ? allowedRoles : [],
+    });
   }
 
   function parseItem(item) {
@@ -65,7 +118,7 @@ export function createCrudHandlers(options) {
   // GET collection
   const GET = async (req) => {
     try {
-      const auth = await checkPermission(req);
+      const auth = await checkPermission(req, 'view');
       if (!auth.allowed) return auth.response;
 
       const items = await query(`SELECT * FROM \`${table}\` ORDER BY ${orderBy}`);
@@ -82,7 +135,7 @@ export function createCrudHandlers(options) {
   // POST create
   const POST = async (req) => {
     try {
-      const auth = await checkPermission(req);
+      const auth = await checkPermission(req, 'create');
       if (!auth.allowed) return auth.response;
 
       let data = {};
@@ -91,7 +144,6 @@ export function createCrudHandlers(options) {
       if (contentType.includes('multipart/form-data')) {
         const formData = await req.formData();
         for (const [key, val] of formData.entries()) {
-          // If this key is one of the fileFields and is a file
           const fileConfig = fileFields.find((f) => f.name === key);
           if (fileConfig && val && typeof val !== 'string' && val.size > 0) {
             data[key] = await saveUploadFile(val, fileConfig.dir || 'assets/images/uploads');
@@ -103,7 +155,6 @@ export function createCrudHandlers(options) {
         data = await req.json();
       }
 
-      // Serialize JSON fields
       for (const f of jsonFields) {
         if (data[f] !== undefined) {
           data[f] = typeof data[f] === 'string' ? data[f] : JSON.stringify(data[f]);
@@ -129,7 +180,12 @@ export function createCrudHandlers(options) {
     }
   };
 
-  return { GET, POST, parseItem, checkPermission };
+  return {
+    GET,
+    POST,
+    parseItem,
+    checkPermission: (req, action = 'view') => checkPermission(req, action),
+  };
 }
 
 /**
@@ -141,25 +197,19 @@ export function createCrudItemHandlers(options) {
     primaryKey = 'id',
     jsonFields = [],
     fileFields = [],
-    allowedRoles = ['admin'],
+    allowedRoles = [],
+    permissionModule = null,
     transformItem = (item) => item,
     beforeSave = async (data, isUpdate) => data,
     afterDelete = async (item) => {},
   } = options;
 
-  async function checkPermission(req) {
-    const user = await getAuthUser(req);
-    if (!user) {
-      return { allowed: false, response: jsonResponse({ status: false, message: 'Unauthenticated' }, { status: 401 }) };
-    }
-    const isAdmin = user.roles.includes('admin') || user.roles.includes('Super Admin');
-    if (!isAdmin && allowedRoles.length > 0) {
-      const hasRole = allowedRoles.some((r) => user.roles.includes(r));
-      if (!hasRole) {
-        return { allowed: false, response: jsonResponse({ status: false, message: 'Forbidden' }, { status: 403 }) };
-      }
-    }
-    return { allowed: true, user };
+  async function checkPermission(req, action = 'view') {
+    const permissions = resolveRequiredPermissions(permissionModule, table, action);
+    return await authorizeRequest(req, {
+      permissions,
+      roles: permissions.length === 0 ? allowedRoles : [],
+    });
   }
 
   function parseItem(item) {
@@ -182,7 +232,7 @@ export function createCrudItemHandlers(options) {
   // GET single
   const GET = async (req, { params }) => {
     try {
-      const auth = await checkPermission(req);
+      const auth = await checkPermission(req, 'view');
       if (!auth.allowed) return auth.response;
 
       const p = await params;
@@ -203,7 +253,7 @@ export function createCrudItemHandlers(options) {
   // PUT / POST update
   const PUT = async (req, { params }) => {
     try {
-      const auth = await checkPermission(req);
+      const auth = await checkPermission(req, 'edit');
       if (!auth.allowed) return auth.response;
 
       const p = await params;
@@ -223,7 +273,6 @@ export function createCrudItemHandlers(options) {
           const fileConfig = fileFields.find((f) => f.name === key);
           if (fileConfig && val && typeof val !== 'string' && val.size > 0) {
             data[key] = await saveUploadFile(val, fileConfig.dir || 'assets/images/uploads');
-            // Delete old file if exists
             if (existing[key]) {
               await deleteUploadedFile(existing[key]);
             }
@@ -235,7 +284,6 @@ export function createCrudItemHandlers(options) {
         data = await req.json();
       }
 
-      // Serialize JSON fields
       for (const f of jsonFields) {
         if (data[f] !== undefined) {
           data[f] = typeof data[f] === 'string' ? data[f] : JSON.stringify(data[f]);
@@ -243,7 +291,6 @@ export function createCrudItemHandlers(options) {
       }
 
       data.updated_at = new Date();
-      // Don't update primaryKey
       delete data[primaryKey];
 
       data = await beforeSave(data, true);
@@ -265,7 +312,7 @@ export function createCrudItemHandlers(options) {
   // DELETE
   const DELETE = async (req, { params }) => {
     try {
-      const auth = await checkPermission(req);
+      const auth = await checkPermission(req, 'delete');
       if (!auth.allowed) return auth.response;
 
       const p = await params;
@@ -276,7 +323,6 @@ export function createCrudItemHandlers(options) {
         return jsonResponse({ status: false, message: 'Not found' }, { status: 404 });
       }
 
-      // Clean up files
       for (const fileConfig of fileFields) {
         if (existing[fileConfig.name]) {
           await deleteUploadedFile(existing[fileConfig.name]);

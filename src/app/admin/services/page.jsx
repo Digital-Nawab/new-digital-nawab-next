@@ -14,8 +14,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function AdminServicesPage() {
+  const { can } = useAdminAuth();
+  const canView = can('services.view');
+  const canCreate = can('services.create');
+  const canEdit = can('services.edit');
+  const canDelete = can('services.delete');
   const [services, setServices] = useState([]);
   const [subservices, setSubservices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,6 +47,10 @@ export default function AdminServicesPage() {
   const [alertMessage, setAlertMessage] = useState('');
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [sRes, ssRes] = await Promise.all([
@@ -228,6 +238,7 @@ export default function AdminServicesPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
+            {canCreate && (
             <button
               onClick={() => {
                 setServiceForm({ name: '', description: '' });
@@ -239,6 +250,7 @@ export default function AdminServicesPage() {
               <Plus className="w-4 h-4" />
               <span>Add Service</span>
             </button>
+            )}
           </div>
         </div>
       </div>
@@ -334,6 +346,7 @@ export default function AdminServicesPage() {
                         </td>
                         <td className="py-5 px-6">
                           <div className="flex items-center justify-center gap-2">
+                            {canEdit && (
                             <button
                               onClick={() => openUpdateModal(service)}
                               className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 border border-green-200 text-green-700 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors cursor-pointer"
@@ -341,6 +354,8 @@ export default function AdminServicesPage() {
                               <Edit3 className="w-3.5 h-3.5" />
                               <span>Edit</span>
                             </button>
+                            )}
+                            {canDelete && (
                             <button
                               onClick={() => setDeleteTarget(service)}
                               className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors cursor-pointer"
@@ -348,6 +363,7 @@ export default function AdminServicesPage() {
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
                             </button>
+                            )}
                             <button
                               onClick={() => toggleSubServices(service.id)}
                               className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-medium transition-colors cursor-pointer"
@@ -383,6 +399,7 @@ export default function AdminServicesPage() {
                                     Manage specialized services under this primary category
                                   </p>
                                 </div>
+                                {canCreate && (
                                 <button
                                   onClick={() => openAddSubServiceModal(service.id)}
                                   className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-medium px-4 py-2 rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
@@ -390,6 +407,7 @@ export default function AdminServicesPage() {
                                   <Plus className="w-3.5 h-3.5" />
                                   <span>Add Sub-Service</span>
                                 </button>
+                                )}
                               </div>
 
                               <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
@@ -416,6 +434,7 @@ export default function AdminServicesPage() {
                                             {sub.description || '—'}
                                           </td>
                                           <td className="py-3.5 px-5 text-right">
+                                            {canDelete && (
                                             <button
                                               onClick={() => setDeleteSubTarget(sub)}
                                               className="p-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-md transition-colors cursor-pointer"
@@ -423,6 +442,7 @@ export default function AdminServicesPage() {
                                             >
                                               <Trash2 className="w-3.5 h-3.5" />
                                             </button>
+                                            )}
                                           </td>
                                         </tr>
                                       ))}

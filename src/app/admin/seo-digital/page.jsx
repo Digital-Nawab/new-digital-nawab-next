@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function SeoDigitalPage() {
+  const { can } = useAdminAuth();
+  const canView = can("seo_digital.view");
+  const canCreate = can("seo_digital.create");
+  const canEdit = can("seo_digital.edit");
+  const canDelete = can("seo_digital.delete");
   const [digitals, setDigitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editId, setEditId] = useState(null);
@@ -23,6 +29,10 @@ export default function SeoDigitalPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/seo-digital");
@@ -37,7 +47,7 @@ export default function SeoDigitalPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -86,6 +96,7 @@ export default function SeoDigitalPage() {
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setEditData({
       icon: item.icon || "",
@@ -95,6 +106,7 @@ export default function SeoDigitalPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this SEO process?")) return;
     try {
       const res = await fetch(`/api/admin/seo-digital/${id}`, { method: "DELETE" });
@@ -130,6 +142,7 @@ export default function SeoDigitalPage() {
       )}
 
       {/* Create / Edit Form */}
+      {(canCreate || (editId && canEdit)) && (
       <div className="mb-8 p-6 bg-white rounded-xl shadow-xs border border-gray-200">
         <h2 className="text-xl font-bold text-gray-900 mb-4">
           {editId ? "Edit SEO Digital Process" : "Create New SEO Digital Process"}
@@ -201,6 +214,7 @@ export default function SeoDigitalPage() {
           </div>
         </form>
       </div>
+      )}
 
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -217,18 +231,22 @@ export default function SeoDigitalPage() {
               {item.description}
             </p>
             <div className="flex space-x-2 pt-2 border-t border-gray-100">
+              {canEdit && (
               <button
                 onClick={() => startEditing(item)}
                 className="px-3 py-1.5 bg-amber-500 text-white text-xs font-medium rounded hover:bg-amber-600 transition-colors"
               >
                 Edit
               </button>
+              )}
+              {canDelete && (
               <button
                 onClick={() => handleDelete(item.id)}
                 className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded hover:bg-red-700 transition-colors"
               >
                 Delete
               </button>
+              )}
             </div>
           </div>
         ))}

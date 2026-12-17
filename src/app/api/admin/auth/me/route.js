@@ -20,6 +20,7 @@ export async function GET(req) {
         id: user.id,
         name: user.name,
         email: user.email,
+        is_active: user.is_active,
         roles: user.roles,
         permissions: user.permissions,
       },

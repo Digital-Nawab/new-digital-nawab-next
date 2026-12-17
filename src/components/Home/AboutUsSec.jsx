@@ -91,8 +91,11 @@ export default function StatsSection() {
 
             {/* Subtitle / Paragraph - High Contrast & Crisp Visibility */}
             <p className="max-w-xl text-base sm:text-lg lg:text-[19px] leading-relaxed text-slate-800 font-medium">
-             Digital Nawab is a digital marketing agency in Lucknow helping businesses across India strengthen their online presence, reach the right audience and generate qualified leads.{" "}
-            
+              Digital Nawab is a Lucknow-based digital marketing agency helping businesses across India
+              improve their online presence, reach potential customers and generate qualified leads. We
+              provide SEO, Google Ads, social media marketing, website development and creative digital
+              solutions tailored to business goals.
+              {" "}
             </p>
 
             {/* Action Buttons with High-Contrast Primary & Secondary Pair */}
@@ -149,7 +152,7 @@ export default function StatsSection() {
                   <Image
                     fill
                     priority
-                    src="/assets/images/about/team-office.jpg"
+                    src="/assets/images/about/about-office.webp"
                     alt="Digital Nawab Team - Digital Marketing Agency in Lucknow"
                     className="object-cover object-center"
                     sizes="(min-width: 1024px) 520px, 100vw"

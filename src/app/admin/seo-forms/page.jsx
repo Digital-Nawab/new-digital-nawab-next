@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { ExternalLink, Mail, Globe, Eye, Trash2 } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 const TRAFFIC_MAP = {
   Low: {
@@ -19,11 +20,18 @@ const TRAFFIC_MAP = {
 };
 
 export default function SeoFormsPage() {
+  const { can } = useAdminAuth();
+  const canView = can("seo_forms.view");
+  const canDelete = can("seo_forms.delete");
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/seo-forms");
@@ -38,7 +46,7 @@ export default function SeoFormsPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const resolveImg = (src) => {
     if (!src) return "";
@@ -47,6 +55,7 @@ export default function SeoFormsPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this submission?")) return;
     try {
       const res = await fetch(`/api/admin/seo-forms/${id}`, { method: "DELETE" });
@@ -146,6 +155,7 @@ export default function SeoFormsPage() {
                         />
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-medium">
+                        {canDelete && (
                         <button
                           onClick={() => handleDelete(form.id)}
                           className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
@@ -153,6 +163,7 @@ export default function SeoFormsPage() {
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        )}
                       </td>
                     </tr>
                   );

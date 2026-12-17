@@ -16,6 +16,7 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 const ICON_MAP = { Monitor, Target, Users, Star };
 const ICON_OPTIONS = ['Monitor', 'Target', 'Users', 'Star'];
@@ -45,6 +46,11 @@ function IconPreview({ name, className = 'w-5 h-5' }) {
 }
 
 export default function AdminPricingSectionsPage() {
+  const { can } = useAdminAuth();
+  const canView = can('pricing_sections.view');
+  const canCreate = can('pricing_sections.create');
+  const canEdit = can('pricing_sections.edit');
+  const canDelete = can('pricing_sections.delete');
   const [sections, setSections] = useState([]);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -64,6 +70,10 @@ export default function AdminPricingSectionsPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [secRes, cityRes] = await Promise.all([
@@ -86,7 +96,7 @@ export default function AdminPricingSectionsPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -94,6 +104,7 @@ export default function AdminPricingSectionsPage() {
   };
 
   const handleOpenCreate = () => {
+    if (!canCreate) return;
     setEditingItem(null);
     setFormData({
       city_id: cities[0]?.id ? String(cities[0].id) : '',
@@ -106,6 +117,7 @@ export default function AdminPricingSectionsPage() {
   };
 
   const handleOpenEdit = (sec) => {
+    if (!canEdit) return;
     setEditingItem(sec);
     let pkgs = [];
     try {
@@ -212,7 +224,7 @@ export default function AdminPricingSectionsPage() {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!canDelete || !deleteTarget) return;
     try {
       const res = await fetch(`/api/admin/pricing-sections/${deleteTarget.id}`, {
         method: 'DELETE',
@@ -240,6 +252,7 @@ export default function AdminPricingSectionsPage() {
             Manage packages and price cards for each target city landing page
           </p>
         </div>
+        {canCreate && (
         <button
           onClick={handleOpenCreate}
           className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition-colors"
@@ -247,6 +260,7 @@ export default function AdminPricingSectionsPage() {
           <Plus className="w-4 h-4" />
           <span>Add Pricing Section</span>
         </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -298,7 +312,9 @@ export default function AdminPricingSectionsPage() {
                     <h2 className="text-xl font-bold text-gray-900">{sec.heading}</h2>
                     <p className="text-sm text-gray-500 mt-1 max-w-2xl">{sec.subheading}</p>
                   </div>
+                  {(canEdit || canDelete) && (
                   <div className="flex items-center gap-2">
+                    {canEdit && (
                     <button
                       onClick={() => handleOpenEdit(sec)}
                       className="px-3.5 py-1.5 border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs font-medium rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -306,6 +322,8 @@ export default function AdminPricingSectionsPage() {
                       <Pencil className="w-3.5 h-3.5" />
                       <span>Edit</span>
                     </button>
+                    )}
+                    {canDelete && (
                     <button
                       onClick={() => setDeleteTarget(sec)}
                       className="px-3.5 py-1.5 border border-red-200 hover:bg-red-50 text-red-600 text-xs font-medium rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -313,7 +331,9 @@ export default function AdminPricingSectionsPage() {
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
                     </button>
+                    )}
                   </div>
+                  )}
                 </div>
 
                 {/* Package Cards Grid */}

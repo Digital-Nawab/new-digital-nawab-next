@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Plus, Edit, Trash2, X, ImagePlus } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function SeoStrategyPage() {
+  const { can } = useAdminAuth();
+  const canView = can("seo_strategy.view");
+  const canCreate = can("seo_strategy.create");
+  const canEdit = can("seo_strategy.edit");
+  const canDelete = can("seo_strategy.delete");
   const [strategies, setStrategies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingStrategy, setEditingStrategy] = useState(null);
@@ -21,6 +27,10 @@ export default function SeoStrategyPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/seo-strategy");
@@ -35,7 +45,7 @@ export default function SeoStrategyPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlertMessage(message);
@@ -64,11 +74,13 @@ export default function SeoStrategyPage() {
   };
 
   const openAddModal = () => {
+    if (!canCreate) return;
     resetForm();
     setShowFormModal(true);
   };
 
   const handleEdit = (strategy) => {
+    if (!canEdit) return;
     setEditingStrategy(strategy);
     setFormData({
       image: null,
@@ -131,6 +143,7 @@ export default function SeoStrategyPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this SEO strategy?")) return;
     try {
       const res = await fetch(`/api/admin/seo-strategy/${id}`, { method: "DELETE" });
@@ -152,12 +165,14 @@ export default function SeoStrategyPage() {
           <h1 className="text-3xl font-bold text-gray-900">SEO Strategy Management</h1>
           <p className="text-sm text-gray-500 mt-1">Configure long-term strategic blueprints and execution frameworks</p>
         </div>
-        <button
-          onClick={openAddModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
-        >
-          <Plus className="w-4 h-4" /> Add SEO Strategy
-        </button>
+        {canCreate && (
+          <button
+            onClick={openAddModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
+          >
+            <Plus className="w-4 h-4" /> Add SEO Strategy
+          </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -180,12 +195,14 @@ export default function SeoStrategyPage() {
         {strategies.length === 0 ? (
           <div className="col-span-full text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
             <p className="text-gray-500 text-lg mb-2">No SEO strategies found</p>
-            <button
-              onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-            >
-              <Plus className="w-4 h-4" /> Add SEO Strategy
-            </button>
+            {canCreate && (
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+              >
+                <Plus className="w-4 h-4" /> Add SEO Strategy
+              </button>
+            )}
           </div>
         ) : (
           strategies.map((strategy) => (
@@ -200,22 +217,28 @@ export default function SeoStrategyPage() {
                     alt={strategy.heading}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute top-2 right-2 flex gap-1.5 bg-black/40 backdrop-blur-xs p-1 rounded-lg">
-                    <button
-                      onClick={() => handleEdit(strategy)}
-                      className="p-1.5 bg-white text-blue-600 hover:bg-blue-50 rounded shadow-xs transition-colors"
-                      title="Edit Strategy"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(strategy.id)}
-                      className="p-1.5 bg-white text-red-600 hover:bg-red-50 rounded shadow-xs transition-colors"
-                      title="Delete Strategy"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {(canEdit || canDelete) && (
+                    <div className="absolute top-2 right-2 flex gap-1.5 bg-black/40 backdrop-blur-xs p-1 rounded-lg">
+                      {canEdit && (
+                        <button
+                          onClick={() => handleEdit(strategy)}
+                          className="p-1.5 bg-white text-blue-600 hover:bg-blue-50 rounded shadow-xs transition-colors"
+                          title="Edit Strategy"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => handleDelete(strategy.id)}
+                          className="p-1.5 bg-white text-red-600 hover:bg-red-50 rounded shadow-xs transition-colors"
+                          title="Delete Strategy"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
               <div className="p-5">
@@ -223,20 +246,24 @@ export default function SeoStrategyPage() {
                   <h3 className="font-bold text-lg text-gray-900 line-clamp-2">
                     {strategy.heading}
                   </h3>
-                  {!strategy.image && (
+                  {!strategy.image && (canEdit || canDelete) && (
                     <div className="flex gap-1 shrink-0">
-                      <button
-                        onClick={() => handleEdit(strategy)}
-                        className="p-1 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded transition-colors"
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(strategy.id)}
-                        className="p-1 border border-gray-200 hover:bg-red-50 text-red-500 rounded transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {canEdit && (
+                        <button
+                          onClick={() => handleEdit(strategy)}
+                          className="p-1 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded transition-colors"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => handleDelete(strategy.id)}
+                          className="p-1 border border-gray-200 hover:bg-red-50 text-red-500 rounded transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

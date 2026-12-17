@@ -99,11 +99,13 @@ const SocialMediaShowcase = ({ creatives }) => {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 mb-6 shadow-lg shadow-pink-500/25">
             <Users className="w-8 h-8 text-white" />
           </div>
-          <h2 className="text-4xl lg:text-5xl font-bold bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent mb-4">
-            Social Media Creatives
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">
+            Social Media Creatives Portfolio
           </h2>
-          <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-            Visual storytelling that captivates and converts
+          <p className="text-base sm:text-lg text-gray-300 max-w-3xl mx-auto leading-relaxed">
+            Creative designs that help brands communicate their message consistently across digital
+            platforms. Explore our social media posts, promotional graphics, campaign creatives, and
+            brand communication designs created for different business requirements.
           </p>
         </div>
 

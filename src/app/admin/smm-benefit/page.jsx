@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Plus, Pencil, Trash2, X, UploadCloud, HeartHandshake, CheckCircle } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function SmmBenefitPage() {
+  const { can } = useAdminAuth();
+  const canView = can("smm_benefit.view");
+  const canCreate = can("smm_benefit.create");
+  const canEdit = can("smm_benefit.edit");
+  const canDelete = can("smm_benefit.delete");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -25,6 +31,10 @@ export default function SmmBenefitPage() {
   const editFileInputRef = useRef(null);
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/smm-benefit");
@@ -41,7 +51,7 @@ export default function SmmBenefitPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const handleCreateImage = (file) => {
     if (!file) return;
@@ -89,6 +99,7 @@ export default function SmmBenefitPage() {
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setEditHeading(item.heading || "");
     setEditDescription(item.description || "");
@@ -130,6 +141,7 @@ export default function SmmBenefitPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this SMM Benefit?")) return;
     try {
       const res = await fetch(`/api/admin/smm-benefit/${id}`, {
@@ -158,7 +170,7 @@ export default function SmmBenefitPage() {
             Showcase key brand advantages and growth impacts of your SMM campaigns
           </p>
         </div>
-        {!showCreate && !editId && (
+        {canCreate && !showCreate && !editId && (
           <button
             onClick={() => setShowCreate(true)}
             className="bg-teal-600 hover:bg-teal-700 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
@@ -189,7 +201,7 @@ export default function SmmBenefitPage() {
       )}
 
       {/* Create Form */}
-      {showCreate && (
+      {canCreate && showCreate && (
         <div className="mb-8 bg-white dark:bg-zinc-900 rounded-2xl shadow-lg border-t-4 border-teal-500 p-6 border-x border-b border-gray-200 dark:border-zinc-800">
           <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-zinc-800 mb-6">
             <h2 className="text-2xl font-bold text-teal-600">Create SMM Benefit</h2>
@@ -443,20 +455,24 @@ export default function SmmBenefitPage() {
               </div>
 
               <div className="p-4 bg-gray-50 dark:bg-zinc-800/50 border-t border-gray-100 dark:border-zinc-800 flex justify-end gap-2">
-                <button
-                  onClick={() => startEditing(item)}
-                  className="px-3 py-1.5 text-xs font-semibold border border-teal-300 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 rounded-md transition flex items-center gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-900/50 rounded-md transition flex items-center gap-1.5 border border-red-200 dark:border-red-900/50"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={() => startEditing(item)}
+                    className="px-3 py-1.5 text-xs font-semibold border border-teal-300 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 rounded-md transition flex items-center gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="px-3 py-1.5 text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-900/50 rounded-md transition flex items-center gap-1.5 border border-red-200 dark:border-red-900/50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           ))}

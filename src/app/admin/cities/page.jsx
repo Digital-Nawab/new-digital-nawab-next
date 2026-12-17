@@ -14,6 +14,7 @@ import {
   CheckCircle,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 const slugify = (text) =>
   (text || '')
@@ -25,6 +26,11 @@ const slugify = (text) =>
     .replace(/^-+|-+$/g, '');
 
 export default function AdminCitiesPage() {
+  const { can } = useAdminAuth();
+  const canView = can('cities.view');
+  const canCreate = can('cities.create');
+  const canEdit = can('cities.edit');
+  const canDelete = can('cities.delete');
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -60,6 +66,10 @@ export default function AdminCitiesPage() {
   const [tagDraft, setTagDraft] = useState('');
 
   const fetchCities = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/cities');
@@ -76,7 +86,7 @@ export default function AdminCitiesPage() {
 
   useEffect(() => {
     fetchCities();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -84,6 +94,7 @@ export default function AdminCitiesPage() {
   };
 
   const openCreate = () => {
+    if (!canCreate) return;
     setEditingCity(null);
     setFormData({
       name: '',
@@ -111,6 +122,7 @@ export default function AdminCitiesPage() {
   };
 
   const openEdit = (city) => {
+    if (!canEdit) return;
     setEditingCity(city);
     let areas = [];
     try {
@@ -221,7 +233,7 @@ export default function AdminCitiesPage() {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!canDelete || !deleteTarget) return;
     try {
       const res = await fetch(`/api/admin/cities/${deleteTarget.id}`, {
         method: 'DELETE',
@@ -255,6 +267,7 @@ export default function AdminCitiesPage() {
             Manage city landing pages, market targeting, and local lead funnels
           </p>
         </div>
+        {canCreate && (
         <button
           onClick={openCreate}
           className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition-colors"
@@ -262,6 +275,7 @@ export default function AdminCitiesPage() {
           <Plus className="w-4 h-4" />
           <span>Create New City</span>
         </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -362,20 +376,26 @@ export default function AdminCitiesPage() {
                   </div>
                 </div>
 
+                {(canEdit || canDelete) && (
                 <div className="flex items-center gap-2 pt-4 border-t border-gray-100">
+                  {canEdit && (
                   <button
                     onClick={() => openEdit(city)}
                     className="flex-1 py-2 px-3 border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-medium rounded-lg transition-colors cursor-pointer text-center"
                   >
                     Edit City
                   </button>
+                  )}
+                  {canDelete && (
                   <button
                     onClick={() => setDeleteTarget(city)}
                     className="py-2 px-3 border border-red-200 hover:bg-red-50 text-red-600 text-xs font-medium rounded-lg transition-colors cursor-pointer"
                   >
                     Delete
                   </button>
+                  )}
                 </div>
+                )}
               </div>
             );
           })

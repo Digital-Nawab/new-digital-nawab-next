@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, X, Share2, Sparkles } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function SocialServicePage() {
+  const { can } = useAdminAuth();
+  const canView = can("social_service.view");
+  const canCreate = can("social_service.create");
+  const canEdit = can("social_service.edit");
+  const canDelete = can("social_service.delete");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -18,6 +24,10 @@ export default function SocialServicePage() {
   const [editDescription, setEditDescription] = useState("");
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/social-service");
@@ -34,7 +44,7 @@ export default function SocialServicePage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
@@ -67,6 +77,7 @@ export default function SocialServicePage() {
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setEditHeading(item.heading || "");
     setEditDescription(item.description || "");
@@ -103,6 +114,7 @@ export default function SocialServicePage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Social Media Service?")) return;
     try {
       const res = await fetch(`/api/admin/social-service/${id}`, {
@@ -131,7 +143,7 @@ export default function SocialServicePage() {
             Manage comprehensive multi-platform social media marketing packages & strategies
           </p>
         </div>
-        {!showCreate && !editId && (
+        {canCreate && !showCreate && !editId && (
           <button
             onClick={() => setShowCreate(true)}
             className="bg-purple-600 hover:bg-purple-700 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
@@ -162,7 +174,7 @@ export default function SocialServicePage() {
       )}
 
       {/* Create Form */}
-      {showCreate && (
+      {canCreate && showCreate && (
         <div className="mb-8 bg-white dark:bg-zinc-900 rounded-2xl shadow-lg border-t-4 border-purple-600 p-6 border-x border-b border-gray-200 dark:border-zinc-800">
           <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-zinc-800 mb-6">
             <h2 className="text-2xl font-bold text-purple-600">Create Social Media Service</h2>
@@ -321,20 +333,24 @@ export default function SocialServicePage() {
               </div>
 
               <div className="px-6 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border-t border-gray-100 dark:border-zinc-800 flex justify-end gap-2">
-                <button
-                  onClick={() => startEditing(item)}
-                  className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md border border-gray-300 dark:border-zinc-700 transition flex items-center gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900/50 transition flex items-center gap-1.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={() => startEditing(item)}
+                    className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md border border-gray-300 dark:border-zinc-700 transition flex items-center gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900/50 transition flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           ))}

@@ -16,6 +16,7 @@ import {
   Loader2,
   Search,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 const slugify = (text) => {
   return (text || '')
@@ -28,6 +29,11 @@ const slugify = (text) => {
 };
 
 export default function AdminBlogsPage() {
+  const { can } = useAdminAuth();
+  const canView = can('blogs.view');
+  const canCreate = can('blogs.create');
+  const canEdit = can('blogs.edit');
+  const canDelete = can('blogs.delete');
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -60,6 +66,10 @@ export default function AdminBlogsPage() {
   const bannerImageRef = useRef(null);
 
   const fetchBlogs = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/blogs');
@@ -308,6 +318,7 @@ export default function AdminBlogsPage() {
             Create, update, and manage your website blog articles
           </p>
         </div>
+        {canCreate && (
         <button
           onClick={handleAddNew}
           className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm font-medium text-sm cursor-pointer"
@@ -315,6 +326,7 @@ export default function AdminBlogsPage() {
           <Plus className="w-4 h-4" />
           <span>Add Blog</span>
         </button>
+        )}
       </div>
 
       {/* Alert Box */}
@@ -334,6 +346,8 @@ export default function AdminBlogsPage() {
       )}
 
       {/* Search Bar */}
+      {canView && (
+      <>
       <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-xl shadow-xs">
         <div className="relative w-full max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -391,7 +405,9 @@ export default function AdminBlogsPage() {
                         e.target.src = 'https://placehold.co/400x250?text=No+Image';
                       }}
                     />
+                    {(canEdit || canDelete) && (
                     <div className="absolute top-2 right-2 flex gap-1.5">
+                      {canEdit && (
                       <button
                         onClick={() => handleEdit(blog)}
                         className="p-2 bg-blue-600/90 text-white rounded-full hover:bg-blue-700 transition-colors shadow cursor-pointer"
@@ -399,6 +415,8 @@ export default function AdminBlogsPage() {
                       >
                         <Edit className="w-3.5 h-3.5" />
                       </button>
+                      )}
+                      {canDelete && (
                       <button
                         onClick={() => requestDelete(blog)}
                         className="p-2 bg-red-600/90 text-white rounded-full hover:bg-red-700 transition-colors shadow cursor-pointer"
@@ -406,7 +424,9 @@ export default function AdminBlogsPage() {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
+                      )}
                     </div>
+                    )}
                   </div>
 
                   <div className="p-5">
@@ -459,9 +479,11 @@ export default function AdminBlogsPage() {
           })
         )}
       </div>
+      </>
+      )}
 
       {/* Blog Form */}
-      {showForm && (
+      {showForm && (editingBlog ? canEdit : canCreate) && (
         <div id="blogForm" className="bg-white rounded-xl shadow-lg border border-gray-200">
           <div className="p-6 sm:p-8">
             <div className="flex justify-between items-center mb-6 border-b border-gray-100 pb-4">

@@ -3,14 +3,12 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { queryOne, update } from '@/../backend/database/db.js';
-import { getAuthUser } from '@/../backend/middleware/auth.js';
+import { authorizeRequest } from '@/../backend/middleware/auth.js';
 
 export async function PUT(req, { params }) {
   try {
-    const user = await getAuthUser(req);
-    if (!user) {
-      return NextResponse.json({ status: false, message: 'Unauthenticated' }, { status: 401 });
-    }
+    const auth = await authorizeRequest(req, { permissions: ['enquiries.edit'] });
+    if (!auth.allowed) return auth.response;
 
     const { id } = await params;
     const body = await req.json();
@@ -35,13 +33,10 @@ export async function PUT(req, { params }) {
 
 export async function DELETE(req, { params }) {
   try {
-    const user = await getAuthUser(req);
-    if (!user) {
-      return NextResponse.json({ status: false, message: 'Unauthenticated' }, { status: 401 });
-    }
+    const auth = await authorizeRequest(req, { permissions: ['enquiries.delete'] });
+    if (!auth.allowed) return auth.response;
 
     const { id } = await params;
-    // Soft delete
     await update('enquiries', { isDeleted: 1, updated_at: new Date() }, 'id = ?', [id]);
 
     return NextResponse.json({ status: true, message: 'Enquiry deleted successfully' });

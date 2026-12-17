@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Plus, Edit, Trash2, X, ImagePlus } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 const SingleInputArray = ({ value = [], onChange, label, placeholder }) => {
   const [tempValue, setTempValue] = useState("");
@@ -69,6 +70,11 @@ const SingleInputArray = ({ value = [], onChange, label, placeholder }) => {
 };
 
 export default function SeoServicesPage() {
+  const { can } = useAdminAuth();
+  const canView = can("seo_services.view");
+  const canCreate = can("seo_services.create");
+  const canEdit = can("seo_services.edit");
+  const canDelete = can("seo_services.delete");
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingService, setEditingService] = useState(null);
@@ -88,6 +94,10 @@ export default function SeoServicesPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/seo-services");
@@ -102,7 +112,7 @@ export default function SeoServicesPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlertMessage(message);
@@ -133,11 +143,13 @@ export default function SeoServicesPage() {
   };
 
   const openAddModal = () => {
+    if (!canCreate) return;
     resetForm();
     setShowFormModal(true);
   };
 
   const handleEdit = (service) => {
+    if (!canEdit) return;
     setEditingService(service);
     let parsedFeatures = [];
     if (Array.isArray(service.features)) {
@@ -215,6 +227,7 @@ export default function SeoServicesPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this SEO service?")) return;
     try {
       const res = await fetch(`/api/admin/seo-services/${id}`, { method: "DELETE" });
@@ -236,12 +249,14 @@ export default function SeoServicesPage() {
           <h1 className="text-3xl font-bold text-gray-900">SEO Services Management</h1>
           <p className="text-sm text-gray-500 mt-1">Manage core SEO service offerings and capability cards</p>
         </div>
-        <button
-          onClick={openAddModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
-        >
-          <Plus className="w-4 h-4" /> Add SEO Service
-        </button>
+        {canCreate && (
+          <button
+            onClick={openAddModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
+          >
+            <Plus className="w-4 h-4" /> Add SEO Service
+          </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -264,12 +279,14 @@ export default function SeoServicesPage() {
         {services.length === 0 ? (
           <div className="col-span-full text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
             <p className="text-gray-500 text-lg mb-2">No SEO services found</p>
-            <button
-              onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-            >
-              <Plus className="w-4 h-4" /> Add SEO Service
-            </button>
+            {canCreate && (
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+              >
+                <Plus className="w-4 h-4" /> Add SEO Service
+              </button>
+            )}
           </div>
         ) : (
           services.map((service) => {
@@ -294,22 +311,28 @@ export default function SeoServicesPage() {
                     alt={service.heading}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute top-2 right-2 flex gap-1.5 bg-black/40 backdrop-blur-xs p-1 rounded-lg">
-                    <button
-                      onClick={() => handleEdit(service)}
-                      className="p-1.5 bg-white text-blue-600 hover:bg-blue-50 rounded shadow-xs transition-colors"
-                      title="Edit Service"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(service.id)}
-                      className="p-1.5 bg-white text-red-600 hover:bg-red-50 rounded shadow-xs transition-colors"
-                      title="Delete Service"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {(canEdit || canDelete) && (
+                    <div className="absolute top-2 right-2 flex gap-1.5 bg-black/40 backdrop-blur-xs p-1 rounded-lg">
+                      {canEdit && (
+                        <button
+                          onClick={() => handleEdit(service)}
+                          className="p-1.5 bg-white text-blue-600 hover:bg-blue-50 rounded shadow-xs transition-colors"
+                          title="Edit Service"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => handleDelete(service.id)}
+                          className="p-1.5 bg-white text-red-600 hover:bg-red-50 rounded shadow-xs transition-colors"
+                          title="Delete Service"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="p-5">
                   <h3 className="font-bold text-lg text-gray-900 mb-1 line-clamp-2">

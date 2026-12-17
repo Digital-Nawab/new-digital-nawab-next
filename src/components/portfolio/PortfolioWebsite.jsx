@@ -1,5 +1,5 @@
 import React from "react";
-import { ExternalLink, Play, Pause } from "lucide-react";
+import { Play } from "lucide-react";
 import { resolveAssetUrl } from "@/lib/resolveAssetUrl";
 
 const PortfolioSection = ({ projects }) => {
@@ -22,11 +22,12 @@ const PortfolioSection = ({ projects }) => {
             My Projects
           </span>
           <h2 className="text-4xl font-bold text-black mt-6 mb-4">
-            Check out my latest work
+            Website Design &amp; Development Portfolio
           </h2>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            I've worked on a variety of projects, from simple websites to
-            complex web applications. Here are a few of my favorites.
+            Explore websites and web applications developed to solve real business requirements.
+            Our work includes ecommerce platforms, educational portals, and custom web solutions
+            built around usability, functionality, and business needs.
           </p>
         </div>
 
@@ -73,7 +74,7 @@ const PortfolioSection = ({ projects }) => {
                 <p className="text-gray-600 text-sm leading-relaxed mb-3 leading-3">
                   {project.description}
                 </p>
-                <div className="flex flex-wrap gap-2 mb-6">
+                <div className="flex flex-wrap gap-2">
                   {JSON.parse(project.tech_used).map((tech, index) => {
                     const getSkillColor = (skillName) => {
                       const colors = {
@@ -108,15 +109,6 @@ const PortfolioSection = ({ projects }) => {
                     );
                   })}
                 </div>
-                <a
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full bg-gradient-to-r from-gray-900 via-black to-gray-900 text-white px-6 py-3 rounded-xl text-sm font-semibold hover:from-black hover:via-gray-800 hover:to-black transition-all duration-300 flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1 group-hover:scale-[1.02]"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  View Website
-                </a>
               </div>
             </div>
           ))}

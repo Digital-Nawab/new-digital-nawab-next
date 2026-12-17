@@ -14,8 +14,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function HomeAboutPage() {
+  const { can } = useAdminAuth();
+  const canView = can('home_about.view');
+  const canCreate = can('home_about.create');
+  const canEdit = can('home_about.edit');
+  const canDelete = can('home_about.delete');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState(null);
@@ -37,6 +43,10 @@ export default function HomeAboutPage() {
   });
 
   const fetchItems = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/home-about');
@@ -53,7 +63,7 @@ export default function HomeAboutPage() {
 
   useEffect(() => {
     fetchItems();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = 'success') => {
     setAlertMessage(message);
@@ -92,6 +102,7 @@ export default function HomeAboutPage() {
   };
 
   const handleEdit = (item) => {
+    if (!canEdit) return;
     setEditingItem(item);
     setShowForm(true);
     setFormData({
@@ -111,6 +122,7 @@ export default function HomeAboutPage() {
   };
 
   const handleCreate = () => {
+    if (!canCreate) return;
     resetForm();
     setShowForm(true);
     setTimeout(() => {
@@ -187,6 +199,7 @@ export default function HomeAboutPage() {
             Manage your home about sections with images, badges, and marketing copy
           </p>
         </div>
+        {canCreate && (
         <button
           onClick={handleCreate}
           className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-lg shadow-sm flex items-center gap-2 cursor-pointer transition-colors"
@@ -194,6 +207,7 @@ export default function HomeAboutPage() {
           <Plus className="w-4 h-4" />
           <span>Add New Item</span>
         </button>
+        )}
       </div>
 
       {/* Alert Message */}
@@ -404,6 +418,7 @@ export default function HomeAboutPage() {
                   {item.button_text} →
                 </div>
                 <div className="flex items-center gap-2">
+                  {canEdit && (
                   <button
                     onClick={() => handleEdit(item)}
                     className="p-2 border border-gray-200 hover:bg-gray-100 rounded-lg text-gray-700 transition-colors cursor-pointer"
@@ -411,6 +426,8 @@ export default function HomeAboutPage() {
                   >
                     <Edit className="w-3.5 h-3.5" />
                   </button>
+                  )}
+                  {canDelete && (
                   <button
                     onClick={() => setDeleteId(item.id)}
                     className="p-2 border border-red-200 hover:bg-red-50 text-red-600 rounded-lg transition-colors cursor-pointer"
@@ -418,6 +435,7 @@ export default function HomeAboutPage() {
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
+                  )}
                 </div>
               </div>
             </div>

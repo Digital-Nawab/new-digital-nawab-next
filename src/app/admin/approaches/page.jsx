@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, Plus, Pencil, Trash2, MapPin } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 const emptyItem = () => ({ title: "", description: "" });
 
@@ -79,6 +80,11 @@ function ItemsRepeater({ id, items, onChange }) {
 }
 
 export default function ApproachesPage() {
+  const { can } = useAdminAuth();
+  const canView = can("approaches.view");
+  const canCreate = can("approaches.create");
+  const canEdit = can("approaches.edit");
+  const canDelete = can("approaches.delete");
   const [approaches, setApproaches] = useState([]);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,6 +100,10 @@ export default function ApproachesPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [appRes, citRes] = await Promise.all([
@@ -114,7 +124,7 @@ export default function ApproachesPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -124,12 +134,14 @@ export default function ApproachesPage() {
   const cityName = (id) => cities.find((c) => c.id === Number(id))?.name || "";
 
   const openAddForm = () => {
+    if (!canCreate) return;
     setFormData({ city_id: "", heading: "", items: [] });
     setEditId(null);
     setShowForm(true);
   };
 
   const startEditing = (approach) => {
+    if (!canEdit) return;
     setEditId(approach.id);
     let parsedItems = [];
     if (Array.isArray(approach.items)) {
@@ -194,6 +206,7 @@ export default function ApproachesPage() {
   };
 
   const destroyApproach = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Approach section?")) return;
     try {
       const res = await fetch(`/api/admin/approaches/${id}`, { method: "DELETE" });
@@ -213,7 +226,7 @@ export default function ApproachesPage() {
           <h1 className="text-3xl font-bold text-gray-900">Why Businesses Work With Us</h1>
           <p className="text-sm text-gray-500 mt-1">Manage city-specific approach cards and value propositions</p>
         </div>
-        {!showForm && (
+        {canCreate && !showForm && (
           <button
             onClick={openAddForm}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
@@ -238,7 +251,7 @@ export default function ApproachesPage() {
         </div>
       )}
 
-      {showForm && (
+      {showForm && (canCreate || (editId && canEdit)) && (
         <div id="approach-form" className="mb-8 border-2 border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden">
           <div className="p-6 border-b border-gray-200 flex justify-between items-center bg-gray-50/50">
             <h2 className="text-xl font-bold text-gray-900">
@@ -351,22 +364,28 @@ export default function ApproachesPage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex gap-1 shrink-0">
-                    <button
-                      onClick={() => startEditing(approach)}
-                      className="p-1.5 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded-md transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => destroyApproach(approach.id)}
-                      className="p-1.5 border border-gray-200 hover:bg-red-50 text-red-500 rounded-md transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {(canEdit || canDelete) && (
+                    <div className="flex gap-1 shrink-0">
+                      {canEdit && (
+                        <button
+                          onClick={() => startEditing(approach)}
+                          className="p-1.5 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded-md transition-colors"
+                          title="Edit"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => destroyApproach(approach.id)}
+                          className="p-1.5 border border-gray-200 hover:bg-red-50 text-red-500 rounded-md transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, X, Package, Check, Sparkles } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function PackageFeaturesPage() {
+  const { can } = useAdminAuth();
+  const canView = can("packages.view");
+  const canCreate = can("packages.create");
+  const canEdit = can("packages.edit");
+  const canDelete = can("packages.delete");
   const [features, setFeatures] = useState([]);
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,6 +26,10 @@ export default function PackageFeaturesPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [featRes, pkgRes] = await Promise.all([
@@ -40,9 +50,10 @@ export default function PackageFeaturesPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const openCreate = () => {
+    if (!canCreate) return;
     setEditId(null);
     setFormData({
       package_id: packages.length > 0 ? packages[0].id : "",
@@ -53,6 +64,7 @@ export default function PackageFeaturesPage() {
   };
 
   const openEdit = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setFormData({
       package_id: item.package_id || "",
@@ -101,6 +113,7 @@ export default function PackageFeaturesPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this feature?")) return;
     try {
       const res = await fetch(`/api/admin/package-features/${id}`, {
@@ -139,13 +152,15 @@ export default function PackageFeaturesPage() {
             Configure line-item deliverables, limits, and inclusion matrix for each pricing plan
           </p>
         </div>
-        <button
-          onClick={openCreate}
-          className="bg-pink-600 hover:bg-pink-700 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
-        >
-          <Plus className="w-4 h-4" />
-          Add Feature
-        </button>
+        {canCreate && (
+          <button
+            onClick={openCreate}
+            className="bg-pink-600 hover:bg-pink-700 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
+          >
+            <Plus className="w-4 h-4" />
+            Add Feature
+          </button>
+        )}
       </div>
 
       {/* Flash Messages */}
@@ -245,18 +260,22 @@ export default function PackageFeaturesPage() {
 
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => openEdit(feat)}
-                        className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-zinc-800 rounded-md transition"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(feat.id)}
-                        className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-zinc-800 rounded-md transition"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {canEdit && (
+                        <button
+                          onClick={() => openEdit(feat)}
+                          className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-zinc-800 rounded-md transition"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => handleDelete(feat.id)}
+                          className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-zinc-800 rounded-md transition"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

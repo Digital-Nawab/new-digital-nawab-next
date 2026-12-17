@@ -43,7 +43,7 @@ const API_BASE = "/api";
 const IMAGE_BASE = "";
 
 const getImageUrl = (img) => {
-  if (!img) return "/assets/images/about/team-office.jpg";
+  if (!img) return "/assets/images/about/about-office.webp";
   if (img.startsWith("http")) return img;
   if (img.startsWith("/")) return img;
   return `/${img.replace(/^\//, "")}`;
@@ -98,9 +98,8 @@ const SectionBadge = ({ children, variant = "gold" }) => {
   };
   return (
     <span
-      className={`inline-flex items-center gap-2 text-[11px] sm:text-xs font-bold tracking-widest uppercase border px-4 py-1.5 rounded-full backdrop-blur-md shadow-sm ${
-        styles[variant] || styles.gold
-      }`}
+      className={`inline-flex items-center gap-2 text-[11px] sm:text-xs font-bold tracking-widest uppercase border px-4 py-1.5 rounded-full backdrop-blur-md shadow-sm ${styles[variant] || styles.gold
+        }`}
     >
       <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
       {children}
@@ -475,7 +474,7 @@ export default function CityPageClient({
       try {
         const p = JSON.parse(faqs.faqs);
         if (Array.isArray(p)) parsedFaqs = p;
-      } catch {}
+      } catch { }
     }
   }
 
@@ -530,7 +529,7 @@ export default function CityPageClient({
       try {
         const p = JSON.parse(services.items);
         if (Array.isArray(p)) parsedServices = p;
-      } catch {}
+      } catch { }
     }
   }
 
@@ -564,7 +563,7 @@ export default function CityPageClient({
       try {
         const p = JSON.parse(pricing.packages);
         if (Array.isArray(p)) parsedPackages = p;
-      } catch {}
+      } catch { }
     }
   }
 
@@ -599,8 +598,8 @@ export default function CityPageClient({
     const rawFeatures = Array.isArray(pkg.features)
       ? pkg.features
       : typeof pkg.features === "string"
-      ? [pkg.features]
-      : [];
+        ? [pkg.features]
+        : [];
 
     // Filter clean non-empty features strictly from API
     const cleanFeatures = rawFeatures
@@ -680,11 +679,10 @@ export default function CityPageClient({
     return (
       <div
         key={idx}
-        className={`rounded-3xl p-7 sm:p-9 flex flex-col justify-between transition-all duration-300 relative group h-full ${
-          isPopular
+        className={`rounded-3xl p-7 sm:p-9 flex flex-col justify-between transition-all duration-300 relative group h-full ${isPopular
             ? "bg-gradient-to-b from-[#141226] via-[#0d0f1b] to-[#090b14] border-2 border-purple-500 shadow-2xl shadow-purple-950/50 ring-1 ring-purple-500/30"
             : "bg-gradient-to-b from-[#121524]/90 via-[#0d101d]/90 to-[#080a14]/90 backdrop-blur-xl border border-white/10 hover:border-purple-500/40 shadow-xl hover:shadow-2xl hover:shadow-purple-950/30"
-        }`}
+          }`}
       >
         {isPopular && (
           <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white text-[10px] font-extrabold uppercase tracking-widest shadow-lg z-20">
@@ -793,7 +791,7 @@ export default function CityPageClient({
       try {
         const p = JSON.parse(strategic.items);
         if (Array.isArray(p)) parsedStrategic = p;
-      } catch {}
+      } catch { }
     }
   }
 
@@ -849,7 +847,7 @@ export default function CityPageClient({
     src: getImageUrl(t.image),
   }));
 
-  
+
   // Smart Hero Headline Formatting (prevents duplicate city names and cleans up static strings)
   const renderHeroHeadline = () => {
     const prefix = city.heading_prefix?.trim();
@@ -1196,7 +1194,7 @@ export default function CityPageClient({
             {finalServices.map((item, idx) => {
               const ServiceIcon =
                 [Search, Target, MessageCircle, Laptop, Globe, TrendingUp, Award, Zap][
-                  idx % 8
+                idx % 8
                 ] || Sparkles;
               return (
                 <div
@@ -1598,15 +1596,14 @@ export default function CityPageClient({
             {/* When <= 4 packages: Clean Grid Layout */}
             {finalPackages.length <= 4 ? (
               <div
-                className={`mx-auto ${
-                  finalPackages.length === 1
+                className={`mx-auto ${finalPackages.length === 1
                     ? "max-w-md"
                     : finalPackages.length === 2
-                    ? "max-w-4xl grid md:grid-cols-2 gap-8 items-stretch"
-                    : finalPackages.length === 3
-                    ? "max-w-6xl grid md:grid-cols-3 gap-8 items-stretch"
-                    : "max-w-7xl grid sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch"
-                }`}
+                      ? "max-w-4xl grid md:grid-cols-2 gap-8 items-stretch"
+                      : finalPackages.length === 3
+                        ? "max-w-6xl grid md:grid-cols-3 gap-8 items-stretch"
+                        : "max-w-7xl grid sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch"
+                  }`}
               >
                 {finalPackages.map((pkg, idx) => (
                   <div key={idx} className="h-full">
@@ -1674,11 +1671,10 @@ export default function CityPageClient({
                     <button
                       key={dIdx}
                       onClick={() => setPackageSlideIndex(dIdx)}
-                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                        packageSlideIndex === dIdx
+                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${packageSlideIndex === dIdx
                           ? "w-7 bg-gradient-to-r from-purple-500 to-pink-500"
                           : "w-2 bg-white/20 hover:bg-white/40"
-                      }`}
+                        }`}
                       aria-label={`Go to slide ${dIdx + 1}`}
                     />
                   ))}
@@ -1712,23 +1708,23 @@ export default function CityPageClient({
               {(howWeWork.steps && howWeWork.steps.length > 0
                 ? howWeWork.steps
                 : [
-                    {
-                      title: "Discovery & Goal Setting",
-                      description: "We audit your existing digital footprint and agree on target cost-per-lead benchmarks.",
-                    },
-                    {
-                      title: "Campaign Architecture & Build",
-                      description: "Our design and copy teams craft bespoke ad creatives, high-converting landing pages, and tracking scripts.",
-                    },
-                    {
-                      title: "Execution & Multi-Channel Launch",
-                      description: "We deploy search, social, and local campaigns simultaneously, ensuring immediate market penetration.",
-                    },
-                    {
-                      title: "Weekly Optimization & Scaling",
-                      description: "We double down on top-performing keywords and ad sets while keeping your acquisition costs consistently low.",
-                    },
-                  ]
+                  {
+                    title: "Discovery & Goal Setting",
+                    description: "We audit your existing digital footprint and agree on target cost-per-lead benchmarks.",
+                  },
+                  {
+                    title: "Campaign Architecture & Build",
+                    description: "Our design and copy teams craft bespoke ad creatives, high-converting landing pages, and tracking scripts.",
+                  },
+                  {
+                    title: "Execution & Multi-Channel Launch",
+                    description: "We deploy search, social, and local campaigns simultaneously, ensuring immediate market penetration.",
+                  },
+                  {
+                    title: "Weekly Optimization & Scaling",
+                    description: "We double down on top-performing keywords and ad sets while keeping your acquisition costs consistently low.",
+                  },
+                ]
               ).map((step, idx) => (
                 <div
                   key={idx}
@@ -1847,9 +1843,8 @@ export default function CityPageClient({
                       <span>{faq.question}</span>
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 text-purple-600 shrink-0 transition-transform duration-300 mt-0.5 ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
+                      className={`w-5 h-5 text-purple-600 shrink-0 transition-transform duration-300 mt-0.5 ${isOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </button>
 
@@ -1986,11 +1981,10 @@ export default function CityPageClient({
                 <Link
                   key={c.id}
                   href={`/city/${c.slug}`}
-                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                    c.slug?.toLowerCase() === (city.slug || "").toLowerCase()
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${c.slug?.toLowerCase() === (city.slug || "").toLowerCase()
                       ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
                       : "bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/5"
-                  }`}
+                    }`}
                 >
                   {c.name}
                 </Link>

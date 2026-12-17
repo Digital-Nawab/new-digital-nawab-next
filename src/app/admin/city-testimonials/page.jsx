@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { X, Plus, Pencil, Trash2, MapPin, ImagePlus, Quote } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function CityTestimonialsPage() {
+  const { can } = useAdminAuth();
+  const canView = can("city_testimonials.view");
+  const canCreate = can("city_testimonials.create");
+  const canEdit = can("city_testimonials.edit");
+  const canDelete = can("city_testimonials.delete");
   const [testimonials, setTestimonials] = useState([]);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +30,10 @@ export default function CityTestimonialsPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [tRes, cRes] = await Promise.all([
@@ -44,7 +54,7 @@ export default function CityTestimonialsPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -58,6 +68,7 @@ export default function CityTestimonialsPage() {
   };
 
   const openAddForm = () => {
+    if (!canCreate) return;
     setFormData({
       city_id: "",
       name: "",
@@ -73,6 +84,7 @@ export default function CityTestimonialsPage() {
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setFormData({
       city_id: item.city_id || "",
@@ -141,6 +153,7 @@ export default function CityTestimonialsPage() {
   };
 
   const destroyItem = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Testimonial?")) return;
     try {
       const res = await fetch(`/api/admin/city-testimonials/${id}`, { method: "DELETE" });
@@ -169,7 +182,7 @@ export default function CityTestimonialsPage() {
           <h1 className="text-3xl font-bold text-gray-900">Our Client&apos;s Voice</h1>
           <p className="text-sm text-gray-500 mt-1">Manage localized testimonials and client reviews per city</p>
         </div>
-        {!showForm && (
+        {canCreate && !showForm && (
           <button
             onClick={openAddForm}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
@@ -339,12 +352,14 @@ export default function CityTestimonialsPage() {
       {Object.keys(grouped).length === 0 && !showForm && (
         <div className="text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
           <p className="text-gray-500 mb-4">No testimonials yet.</p>
-          <button
-            onClick={openAddForm}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-          >
-            <Plus className="w-4 h-4" /> Add your first Testimonial
-          </button>
+          {canCreate && (
+            <button
+              onClick={openAddForm}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+            >
+              <Plus className="w-4 h-4" /> Add your first Testimonial
+            </button>
+          )}
         </div>
       )}
 
@@ -372,22 +387,28 @@ export default function CityTestimonialsPage() {
                       <p className="text-xs text-gray-500 truncate">{t.designation}</p>
                     )}
                   </div>
-                  <div className="flex gap-1 shrink-0">
-                    <button
-                      onClick={() => startEditing(t)}
-                      className="p-1 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => destroyItem(t.id)}
-                      className="p-1 border border-gray-200 hover:bg-red-50 text-red-500 rounded transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {(canEdit || canDelete) && (
+                    <div className="flex gap-1 shrink-0">
+                      {canEdit && (
+                        <button
+                          onClick={() => startEditing(t)}
+                          className="p-1 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded transition-colors"
+                          title="Edit"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => destroyItem(t.id)}
+                          className="p-1 border border-gray-200 hover:bg-red-50 text-red-500 rounded transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-1.5 text-xs text-gray-600 pt-2 border-t border-gray-100">
                   <Quote className="w-3.5 h-3.5 text-gray-300 shrink-0 mt-0.5" />

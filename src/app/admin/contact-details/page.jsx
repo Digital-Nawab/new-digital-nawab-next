@@ -14,8 +14,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function ContactDetailPage() {
+  const { can } = useAdminAuth();
+  const canView = can('contact_details.view');
+  const canCreate = can('contact_details.create');
+  const canEdit = can('contact_details.edit');
+  const canDelete = can('contact_details.delete');
   const [contactDetails, setContactDetails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -32,6 +38,10 @@ export default function ContactDetailPage() {
   });
 
   const fetchContacts = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/contact-details');
@@ -48,7 +58,7 @@ export default function ContactDetailPage() {
 
   useEffect(() => {
     fetchContacts();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -168,6 +178,7 @@ export default function ContactDetailPage() {
             Configure official office addresses, inquiry phone numbers, and WhatsApp gateways
           </p>
         </div>
+        {canCreate && (
         <button
           onClick={handleAddNew}
           className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition-colors"
@@ -175,6 +186,7 @@ export default function ContactDetailPage() {
           <Plus className="w-4 h-4" />
           <span>Add Contact Details</span>
         </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -190,7 +202,7 @@ export default function ContactDetailPage() {
       )}
 
       {/* Form Card */}
-      {showForm && (
+      {showForm && (editingContact ? canEdit : canCreate) && (
         <div id="contactForm" className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sm:p-8 space-y-6">
           <div className="flex justify-between items-center pb-3 border-b border-gray-100">
             <h2 className="text-xl font-bold text-gray-900">
@@ -353,6 +365,7 @@ export default function ContactDetailPage() {
       )}
 
       {/* Cards List */}
+      {canView && (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {loading ? (
           <div className="col-span-full py-20 text-center text-gray-400">
@@ -381,7 +394,9 @@ export default function ContactDetailPage() {
                       <p className="text-xs text-gray-600 mt-0.5">{contact.location}</p>
                     </div>
                   </div>
+                  {(canEdit || canDelete) && (
                   <div className="flex gap-1.5 shrink-0">
+                    {canEdit && (
                     <button
                       onClick={() => handleEdit(contact)}
                       className="p-1.5 border border-gray-200 hover:bg-gray-100 rounded-lg text-gray-700 cursor-pointer"
@@ -389,6 +404,8 @@ export default function ContactDetailPage() {
                     >
                       <Edit className="w-3.5 h-3.5" />
                     </button>
+                    )}
+                    {canDelete && (
                     <button
                       onClick={() => setDeleteTarget(contact)}
                       className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-lg cursor-pointer"
@@ -396,7 +413,9 @@ export default function ContactDetailPage() {
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
+                    )}
                   </div>
+                  )}
                 </div>
 
                 <div className="space-y-3 pt-3 border-t border-gray-100 text-xs">
@@ -447,6 +466,7 @@ export default function ContactDetailPage() {
           })
         )}
       </div>
+      )}
 
       {/* Delete Confirmation */}
       {deleteTarget && (

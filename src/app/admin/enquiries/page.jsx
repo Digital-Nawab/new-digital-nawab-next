@@ -26,6 +26,7 @@ import {
   ChevronsRight,
   RotateCcw,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 const STATUS_MAP = {
   new_lead: {
@@ -59,6 +60,12 @@ const ADDED_BY_OPTIONS = ['User', 'Website', 'Ujjwal Porwal', 'Sharad Verma', 'P
 const SOURCE_OPTIONS = ['Website', 'Call', 'WhatsApp', 'Admin Panel'];
 
 export default function AdminEnquiriesPage() {
+  const { can } = useAdminAuth();
+  const canView = can('enquiries.view');
+  const canCreate = can('enquiries.create');
+  const canEdit = can('enquiries.edit');
+  const canDelete = can('enquiries.delete');
+  const canDownload = can('enquiries.download');
   const [enquiries, setEnquiries] = useState([]);
   const [services, setServices] = useState([]);
   const [subServices, setSubServices] = useState([]);
@@ -103,10 +110,19 @@ export default function AdminEnquiriesPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [enqRes, svcRes] = await Promise.all([
-        fetch(`/api/admin/enquiries?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()),
-        fetch(`/api/admin/services?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ data: [] })),
-      ]);
+      const promises = [];
+      if (canView) {
+        promises.push(fetch(`/api/admin/enquiries?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()));
+      } else {
+        promises.push(Promise.resolve({ status: false, data: [] }));
+      }
+      if (canCreate) {
+        promises.push(fetch(`/api/admin/services?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ data: [] })));
+      } else {
+        promises.push(Promise.resolve({ data: [] }));
+      }
+
+      const [enqRes, svcRes] = await Promise.all(promises);
 
       if (enqRes.status && Array.isArray(enqRes.data)) {
         setEnquiries(enqRes.data);
@@ -389,60 +405,84 @@ export default function AdminEnquiriesPage() {
     }
   };
 
-  // CSV Export Function
-  const exportToCSV = () => {
-    if (filteredEnquiries.length === 0) {
-      alert('No enquiries to export with the current filter.');
-      return;
+  // CSV Export Function (Backend enforced via enquiries.download)
+  const exportToCSV = async () => {
+    if (!canDownload) return;
+    try {
+      const res = await fetch(`/api/admin/enquiries/export?t=${Date.now()}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.message || 'You do not have permission to download enquiries.');
+        return;
+      }
+
+      if (canView && filteredEnquiries.length > 0) {
+        const headers = [
+          'Enquiry ID',
+          'Date & Time',
+          'Customer Name',
+          'Phone Number',
+          'Email',
+          'City',
+          'Service',
+          'Subservice',
+          'Source',
+          'Status',
+          'Added By',
+          'Message',
+        ];
+
+        const escapeCsv = (str) => {
+          if (str === null || str === undefined) return '""';
+          const clean = String(str).replace(/"/g, '""');
+          return `"${clean}"`;
+        };
+
+        const rows = filteredEnquiries.map((e) => [
+          e.id,
+          escapeCsv(formatDateTime(e.created_at || e.createdAt)),
+          escapeCsv(e.name || ''),
+          escapeCsv(e.number || e.phone || ''),
+          escapeCsv(e.email || ''),
+          escapeCsv(e.city || ''),
+          escapeCsv(e.service_name || e.service || ''),
+          escapeCsv(e.subservice_name || ''),
+          escapeCsv(e.source || 'Website'),
+          escapeCsv(e.status || e.leadStatus || 'New Lead'),
+          escapeCsv(e.addedBy || 'User'),
+          escapeCsv(e.message || ''),
+        ]);
+
+        const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        const dateStr = new Date().toISOString().split('T')[0];
+        link.setAttribute('download', `enquiries_export_${dateStr}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      const dateStr = new Date().toISOString().split('T')[0];
+      link.setAttribute('download', `enquiries_export_${dateStr}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Export failed:', err);
+      alert('Failed to download enquiries CSV.');
     }
-
-    const headers = [
-      'Enquiry ID',
-      'Date & Time',
-      'Customer Name',
-      'Phone Number',
-      'Email',
-      'City',
-      'Service',
-      'Subservice',
-      'Source',
-      'Status',
-      'Added By',
-      'Message',
-    ];
-
-    const escapeCsv = (str) => {
-      if (str === null || str === undefined) return '""';
-      const clean = String(str).replace(/"/g, '""');
-      return `"${clean}"`;
-    };
-
-    const rows = filteredEnquiries.map((e) => [
-      e.id,
-      escapeCsv(formatDateTime(e.created_at || e.createdAt)),
-      escapeCsv(e.name || ''),
-      escapeCsv(e.number || e.phone || ''),
-      escapeCsv(e.email || ''),
-      escapeCsv(e.city || ''),
-      escapeCsv(e.service_name || e.service || ''),
-      escapeCsv(e.subservice_name || ''),
-      escapeCsv(e.source || 'Website'),
-      escapeCsv(e.status || e.leadStatus || 'New Lead'),
-      escapeCsv(e.addedBy || 'User'),
-      escapeCsv(e.message || ''),
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\r\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    const dateStr = new Date().toISOString().split('T')[0];
-    link.setAttribute('download', `enquiries_export_${dateStr}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   return (
@@ -454,6 +494,7 @@ export default function AdminEnquiriesPage() {
           <p className="text-sm text-gray-600 mt-1">Manage, filter, track and export customer enquiries</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {canDownload && (
           <button
             onClick={exportToCSV}
             className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-lg shadow-sm transition-colors cursor-pointer"
@@ -462,7 +503,9 @@ export default function AdminEnquiriesPage() {
             <Download className="h-4 w-4" />
             <span>Export CSV</span>
           </button>
+          )}
 
+          {canCreate && (
           <button
             onClick={() => setShowCreateForm(!showCreateForm)}
             className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-lg shadow-sm transition-colors cursor-pointer"
@@ -470,10 +513,12 @@ export default function AdminEnquiriesPage() {
             <Plus className="h-4 w-4" />
             <span>Add Enquiry</span>
           </button>
+          )}
         </div>
       </div>
 
       {/* 4 Stats Cards */}
+      {canView && (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white rounded-xl shadow-xs border border-gray-200 border-l-4 border-l-blue-500 p-6">
           <div className="flex items-center justify-between">
@@ -515,9 +560,10 @@ export default function AdminEnquiriesPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Add Enquiry Form Modal/Card */}
-      {showCreateForm && (
+      {canCreate && showCreateForm && (
         <div className="bg-white rounded-2xl shadow-sm border border-blue-200 overflow-hidden">
           <div className="bg-blue-50/70 px-6 py-4 border-b border-blue-100 flex items-center justify-between">
             <h2 className="text-lg font-bold text-blue-800 flex items-center gap-2">
@@ -686,6 +732,8 @@ export default function AdminEnquiriesPage() {
       )}
 
       {/* Advanced Filter Panel */}
+      {canView ? (
+      <>
       <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
         <div className="bg-gray-50 px-6 py-3.5 border-b border-gray-200 flex items-center justify-between">
           <h2 className="text-base font-semibold text-gray-700 flex items-center gap-2">
@@ -1026,6 +1074,8 @@ export default function AdminEnquiriesPage() {
 
                         {/* Actions */}
                         <td className="py-4 px-4 text-center relative">
+                          {(canEdit || canDelete) ? (
+                          <>
                           <button
                             onClick={() =>
                               setActiveDropdown(activeDropdown === enquiry.id ? null : enquiry.id)
@@ -1040,6 +1090,8 @@ export default function AdminEnquiriesPage() {
                               onMouseLeave={() => setActiveDropdown(null)}
                               className="absolute right-4 mt-1 w-44 bg-white border border-gray-200 rounded-xl shadow-lg py-1.5 z-40 text-xs text-left"
                             >
+                              {canEdit && (
+                              <>
                               <button
                                 onClick={() => handleStatusChangeRequest(enquiry.id, 'contacted')}
                                 className="w-full px-3.5 py-2 text-purple-700 hover:bg-purple-50 flex items-center gap-2 cursor-pointer"
@@ -1061,7 +1113,10 @@ export default function AdminEnquiriesPage() {
                                 <XCircle className="h-3.5 w-3.5" />
                                 <span>Mark as Lost</span>
                               </button>
-                              <div className="border-t border-gray-100 my-1" />
+                              </>
+                              )}
+                              {canEdit && canDelete && <div className="border-t border-gray-100 my-1" />}
+                              {canDelete && (
                               <button
                                 onClick={() => handleDelete(enquiry.id)}
                                 className="w-full px-3.5 py-2 text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer font-medium"
@@ -1069,7 +1124,12 @@ export default function AdminEnquiriesPage() {
                                 <XCircle className="h-3.5 w-3.5" />
                                 <span>Delete Enquiry</span>
                               </button>
+                              )}
                             </div>
+                          )}
+                          </>
+                          ) : (
+                            <span className="text-xs text-gray-400">—</span>
                           )}
                         </td>
                       </tr>
@@ -1143,6 +1203,12 @@ export default function AdminEnquiriesPage() {
           </>
         )}
       </div>
+      </>
+      ) : (
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-sm text-gray-600">
+          You do not have permission to view the enquiries list. Use the permitted actions above.
+        </div>
+      )}
 
       {/* Confirmation Dialog */}
       {isDialogOpen && (

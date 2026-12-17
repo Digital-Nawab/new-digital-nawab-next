@@ -14,8 +14,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function FAQPage() {
+  const { can } = useAdminAuth();
+  const canView = can('faqs.view');
+  const canCreate = can('faqs.create');
+  const canEdit = can('faqs.edit');
+  const canDelete = can('faqs.delete');
   const [faqs, setFaqs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [question, setQuestion] = useState('');
@@ -26,6 +32,10 @@ export default function FAQPage() {
   const [deleteId, setDeleteId] = useState(null);
 
   const fetchFaqs = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/faqs');
@@ -42,7 +52,7 @@ export default function FAQPage() {
 
   useEffect(() => {
     fetchFaqs();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -56,6 +66,7 @@ export default function FAQPage() {
   };
 
   const handleEdit = (faq) => {
+    if (!canEdit) return;
     setEditingId(faq.id);
     setQuestion(faq.question || '');
     setAnswer(faq.answer || '');
@@ -145,6 +156,7 @@ export default function FAQPage() {
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
           {/* Form Section */}
+          {(canCreate || (editingId && canEdit)) && (
           <div className="space-y-6">
             <div className="shadow-lg border-0 bg-white/90 backdrop-blur-sm rounded-2xl overflow-hidden">
               <div className="bg-gradient-to-r from-purple-500 to-pink-600 text-white px-6 py-4">
@@ -233,6 +245,7 @@ export default function FAQPage() {
               </p>
             </div>
           </div>
+          )}
 
           {/* FAQs List Section */}
           <div className="space-y-6">
@@ -265,6 +278,7 @@ export default function FAQPage() {
                         <h3 className="font-bold text-gray-900 text-base">{faq.question}</h3>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {canEdit && (
                         <button
                           onClick={() => handleEdit(faq)}
                           className="p-1.5 border border-gray-200 hover:bg-purple-50 rounded-lg text-gray-600 transition-colors cursor-pointer"
@@ -272,6 +286,8 @@ export default function FAQPage() {
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
+                        )}
+                        {canDelete && (
                         <button
                           onClick={() => setDeleteId(faq.id)}
                           className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors cursor-pointer"
@@ -279,6 +295,7 @@ export default function FAQPage() {
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
+                        )}
                       </div>
                     </div>
 

@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, X, Megaphone, Target } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function GoogleCampaignsPage() {
+  const { can } = useAdminAuth();
+  const canView = can("google_campaigns.view");
+  const canCreate = can("google_campaigns.create");
+  const canEdit = can("google_campaigns.edit");
+  const canDelete = can("google_campaigns.delete");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -18,6 +24,10 @@ export default function GoogleCampaignsPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/google-campaigns");
@@ -34,9 +44,10 @@ export default function GoogleCampaignsPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const openCreate = () => {
+    if (!canCreate) return;
     setEditId(null);
     setFormData({
       icon: "",
@@ -47,6 +58,7 @@ export default function GoogleCampaignsPage() {
   };
 
   const openEdit = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setFormData({
       icon: item.icon || "",
@@ -57,6 +69,7 @@ export default function GoogleCampaignsPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Google Campaign?")) return;
     try {
       const res = await fetch(`/api/admin/google-campaigns/${id}`, {
@@ -123,13 +136,15 @@ export default function GoogleCampaignsPage() {
             Manage your Google Ads campaign types, strategies, and advertising highlights
           </p>
         </div>
-        <button
-          onClick={openCreate}
-          className="bg-amber-500 hover:bg-amber-600 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
-        >
-          <Plus className="w-4 h-4" />
-          Add New
-        </button>
+        {canCreate && (
+          <button
+            onClick={openCreate}
+            className="bg-amber-500 hover:bg-amber-600 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
+          >
+            <Plus className="w-4 h-4" />
+            Add New
+          </button>
+        )}
       </div>
 
       {/* Flash Messages */}
@@ -189,20 +204,24 @@ export default function GoogleCampaignsPage() {
               </div>
 
               <div className="px-6 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border-t border-gray-100 dark:border-zinc-800 flex justify-end gap-2">
-                <button
-                  onClick={() => openEdit(item)}
-                  className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md border border-gray-300 dark:border-zinc-700 transition flex items-center gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900/50 transition flex items-center gap-1.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={() => openEdit(item)}
+                    className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md border border-gray-300 dark:border-zinc-700 transition flex items-center gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900/50 transition flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           ))}

@@ -56,5 +56,7 @@ export async function generateMetadata({ params }) {
 
 export default async function JobDetailPage({ params }) {
   const resolvedParams = await params;
-  return <JobDetailPageClient params={resolvedParams} />;
+  const slug = resolvedParams?.slug;
+  const initialJob = slug ? await getCareerById(slug, { includeUnpublished: false }) : null;
+  return <JobDetailPageClient slug={slug} initialJob={initialJob} />;
 }

@@ -31,6 +31,14 @@ const ToolsAndTechnologies = dynamic(() => import("../../components/TechWeUse"),
   ssr: true,
 });
 
+const IndustriesWeServe = dynamic(() => import("./IndustriesWeServe"), {
+  ssr: true,
+});
+
+const CompletedProjects = dynamic(() => import("./CompletedProjects"), {
+  ssr: true,
+});
+
 const ContactUs = dynamic(() => import("./ContactUS"), {
   ssr: true,
 });
@@ -50,6 +58,8 @@ const Home = () => {
       <InnovateHero />
       <ThreeDMarqueeDemoSecond />
       <ToolsAndTechnologies />
+      <IndustriesWeServe />
+      <CompletedProjects />
       <ContactUs isHomePage={true} />
       <FAQSection />
     </>

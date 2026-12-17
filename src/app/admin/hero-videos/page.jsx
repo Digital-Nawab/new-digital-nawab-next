@@ -19,8 +19,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function HeroVideoPage() {
+  const { can } = useAdminAuth();
+  const canView = can('hero_section.view');
+  const canCreate = can('hero_section.create');
+  const canEdit = can('hero_section.edit');
+  const canDelete = can('hero_section.delete');
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [videoFile, setVideoFile] = useState(null);
@@ -32,6 +38,10 @@ export default function HeroVideoPage() {
   const [deleteId, setDeleteId] = useState(null);
 
   const fetchVideos = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/hero');
@@ -48,7 +58,7 @@ export default function HeroVideoPage() {
 
   useEffect(() => {
     fetchVideos();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -73,6 +83,7 @@ export default function HeroVideoPage() {
   };
 
   const handleEdit = (video) => {
+    if (!canEdit) return;
     setEditingId(video.id);
     setVideoType(video.video_type || 'desktop');
     setVideoFile(null);
@@ -182,6 +193,7 @@ export default function HeroVideoPage() {
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
           {/* Form Section */}
+          {(canCreate || (editingId && canEdit)) && (
           <div className="space-y-6">
             <div className="shadow-lg border-0 bg-white/90 backdrop-blur-sm rounded-2xl overflow-hidden">
               <div className="bg-gradient-to-r from-violet-500 to-purple-600 text-white px-6 py-4">
@@ -321,6 +333,7 @@ export default function HeroVideoPage() {
               </div>
             </div>
           </div>
+          )}
 
           {/* Videos List Section */}
           <div className="space-y-6">
@@ -379,6 +392,7 @@ export default function HeroVideoPage() {
                         </div>
 
                         <div className="flex gap-2">
+                          {canEdit && (
                           <button
                             onClick={() => handleEdit(video)}
                             className="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-200 hover:bg-violet-50 hover:border-violet-200 hover:text-violet-700 text-gray-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
@@ -386,6 +400,8 @@ export default function HeroVideoPage() {
                             <Edit3 className="h-3.5 w-3.5" />
                             <span>Edit</span>
                           </button>
+                          )}
+                          {canDelete && (
                           <button
                             onClick={() => setDeleteId(video.id)}
                             className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer"
@@ -393,6 +409,7 @@ export default function HeroVideoPage() {
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Delete</span>
                           </button>
+                          )}
                         </div>
                       </div>
 

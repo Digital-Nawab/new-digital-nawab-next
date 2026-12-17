@@ -14,8 +14,14 @@ import {
   Loader2,
   Image as ImageIcon,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function AdminTagsPage() {
+  const { can } = useAdminAuth();
+  const canView = can('tags.view');
+  const canCreate = can('tags.create');
+  const canEdit = can('tags.edit');
+  const canDelete = can('tags.delete');
   const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingTag, setEditingTag] = useState(null);
@@ -33,6 +39,10 @@ export default function AdminTagsPage() {
   });
 
   const fetchTags = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/tags');
@@ -173,6 +183,7 @@ export default function AdminTagsPage() {
         )}
 
         {/* Add/Edit Form matching exact Inertia TagManagement */}
+        {(editingTag ? canEdit : canCreate) && (
         <div id="tagForm" className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
             <Plus className="h-5 w-5 text-blue-600" />
@@ -330,8 +341,10 @@ export default function AdminTagsPage() {
             </div>
           </form>
         </div>
+        )}
 
         {/* Tags List Table matching Inertia */}
+        {canView && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-gray-900">Tags ({tags.length})</h2>
@@ -420,6 +433,7 @@ export default function AdminTagsPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
+                        {canDelete && (
                         <button
                           onClick={() => handleDelete(tag.id)}
                           className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
@@ -427,6 +441,7 @@ export default function AdminTagsPage() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -435,6 +450,7 @@ export default function AdminTagsPage() {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

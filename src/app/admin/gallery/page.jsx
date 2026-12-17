@@ -17,8 +17,14 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { resolveAssetUrl } from '@/lib/resolveAssetUrl';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function AdminGalleryPage() {
+  const { can } = useAdminAuth();
+  const canView = can('gallery.view');
+  const canCreate = can('gallery.create');
+  const canEdit = can('gallery.edit');
+  const canDelete = can('gallery.delete');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState(null);
@@ -45,6 +51,10 @@ export default function AdminGalleryPage() {
   });
 
   const fetchGallery = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/gallery?t=${Date.now()}`, { cache: 'no-store' });
@@ -257,6 +267,7 @@ export default function AdminGalleryPage() {
       )}
 
       {/* Add / Edit Form */}
+      {(editingItem ? canEdit : canCreate) && (
       <div id="galleryForm" className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -464,8 +475,10 @@ export default function AdminGalleryPage() {
           </div>
         </form>
       </div>
+      )}
 
       {/* Filters & Uploaded Gallery Grid */}
+      {canView && (
       <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -569,7 +582,9 @@ export default function AdminGalleryPage() {
                     </div>
                   </div>
 
+                  {(canEdit || canDelete) && (
                   <div className="px-4 pb-4 pt-2 border-t border-gray-100 flex items-center gap-2">
+                    {canEdit && (
                     <button
                       type="button"
                       onClick={() => handleEdit(item)}
@@ -577,6 +592,8 @@ export default function AdminGalleryPage() {
                     >
                       <Edit className="w-3.5 h-3.5" /> Edit
                     </button>
+                    )}
+                    {canDelete && (
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(item)}
@@ -584,13 +601,16 @@ export default function AdminGalleryPage() {
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Delete
                     </button>
+                    )}
                   </div>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
       </div>
+      )}
 
       {/* Preview Modal */}
       {previewItem && (

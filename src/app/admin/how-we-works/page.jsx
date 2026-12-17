@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, Plus, Pencil, Trash2, MapPin } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 const emptyStep = () => ({ title: "", description: "" });
 
@@ -80,6 +81,11 @@ function StepsRepeater({ id, steps, onChange }) {
 }
 
 export default function HowWeWorkPage() {
+  const { can } = useAdminAuth();
+  const canView = can("how_we_works.view");
+  const canCreate = can("how_we_works.create");
+  const canEdit = can("how_we_works.edit");
+  const canDelete = can("how_we_works.delete");
   const [howWeWorks, setHowWeWorks] = useState([]);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -96,6 +102,10 @@ export default function HowWeWorkPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [hwRes, citRes] = await Promise.all([
@@ -116,7 +126,7 @@ export default function HowWeWorkPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -124,6 +134,7 @@ export default function HowWeWorkPage() {
   };
 
   const openAddForm = () => {
+    if (!canCreate) return;
     setFormData({
       city_id: "",
       heading: "",
@@ -135,6 +146,7 @@ export default function HowWeWorkPage() {
   };
 
   const startEditing = (hw) => {
+    if (!canEdit) return;
     setEditId(hw.id);
     let parsedSteps = [];
     if (Array.isArray(hw.steps)) {
@@ -206,6 +218,7 @@ export default function HowWeWorkPage() {
   };
 
   const destroyItem = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this How We Work section?")) return;
     try {
       const res = await fetch(`/api/admin/how-we-works/${id}`, { method: "DELETE" });
@@ -225,7 +238,7 @@ export default function HowWeWorkPage() {
           <h1 className="text-3xl font-bold text-gray-900">How We Work</h1>
           <p className="text-sm text-gray-500 mt-1">Manage 4-step execution and working methodology per city</p>
         </div>
-        {!showForm && (
+        {canCreate && !showForm && (
           <button
             onClick={openAddForm}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
@@ -373,22 +386,28 @@ export default function HowWeWorkPage() {
                     <h3 className="text-lg font-bold text-gray-900 leading-snug">{heading}</h3>
                     <p className="text-xs text-gray-500 mt-1">{subheading}</p>
                   </div>
-                  <div className="flex gap-1 shrink-0">
-                    <button
-                      onClick={() => startEditing(hw)}
-                      className="p-1.5 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded-md transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => destroyItem(hw.id)}
-                      className="p-1.5 border border-gray-200 hover:bg-red-50 text-red-500 rounded-md transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {(canEdit || canDelete) && (
+                    <div className="flex gap-1 shrink-0">
+                      {canEdit && (
+                        <button
+                          onClick={() => startEditing(hw)}
+                          className="p-1.5 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded-md transition-colors"
+                          title="Edit"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => destroyItem(hw.id)}
+                          className="p-1.5 border border-gray-200 hover:bg-red-50 text-red-500 rounded-md transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

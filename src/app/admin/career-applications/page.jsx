@@ -20,8 +20,14 @@ import {
   X,
   FileText
 } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function CareerApplicationsPage() {
+  const { can } = useAdminAuth();
+  const canView = can("career_applications.view");
+  const canEdit = can("career_applications.edit");
+  const canDelete = can("career_applications.delete");
+  const canDownload = can("career_applications.download");
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedForm, setSelectedForm] = useState(null);
@@ -31,6 +37,10 @@ export default function CareerApplicationsPage() {
   const [alert, setAlert] = useState(null);
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/career-applications");
@@ -346,9 +356,10 @@ export default function CareerApplicationsPage() {
 
                     <td className="px-6 py-4">
                       <select
+                        disabled={!canEdit}
                         value={app.status || "new"}
-                        onChange={(e) => handleUpdateStatus(app.id, e.target.value)}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-full border focus:outline-none ${getStatusColor(
+                        onChange={(e) => canEdit && handleUpdateStatus(app.id, e.target.value)}
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-full border focus:outline-none disabled:opacity-60 ${getStatusColor(
                           app.status
                         )}`}
                       >
@@ -375,7 +386,7 @@ export default function CareerApplicationsPage() {
                           <Eye className="w-4 h-4" />
                         </button>
 
-                        {app.resume && (
+                        {app.resume && canDownload && (
                           <a
                             href={app.resume.startsWith("http") ? app.resume : `/${app.resume}`}
                             target="_blank"
@@ -388,6 +399,7 @@ export default function CareerApplicationsPage() {
                           </a>
                         )}
 
+                        {canDelete && (
                         <button
                           onClick={() => setDeleteId(app.id)}
                           title="Delete Application"
@@ -395,6 +407,7 @@ export default function CareerApplicationsPage() {
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>

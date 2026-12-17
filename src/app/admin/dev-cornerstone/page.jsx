@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function DevCornerstonePage() {
+  const { can } = useAdminAuth();
+  const canView = can("dev_cornerstone.view");
+  const canCreate = can("dev_cornerstone.create");
+  const canEdit = can("dev_cornerstone.edit");
+  const canDelete = can("dev_cornerstone.delete");
   const [cornerstones, setCornerstones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editId, setEditId] = useState(null);
@@ -18,6 +24,10 @@ export default function DevCornerstonePage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/dev-cornerstone");
@@ -32,7 +42,7 @@ export default function DevCornerstonePage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -40,12 +50,14 @@ export default function DevCornerstonePage() {
   };
 
   const openAddModal = () => {
+    if (!canCreate) return;
     setFormData({ icon: "", heading: "", description: "" });
     setEditId(null);
     setShowModal(true);
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setFormData({
       icon: item.icon || "",
@@ -91,6 +103,7 @@ export default function DevCornerstonePage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Development Cornerstone?")) return;
     try {
       const res = await fetch(`/api/admin/dev-cornerstone/${id}`, { method: "DELETE" });
@@ -110,12 +123,14 @@ export default function DevCornerstonePage() {
           <h1 className="text-3xl font-bold text-gray-900">Development Cornerstones</h1>
           <p className="text-sm text-gray-500 mt-1">Manage core architectural tenets and development values</p>
         </div>
-        <button
-          onClick={openAddModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
-        >
-          <Plus className="w-4 h-4" /> Add Cornerstone
-        </button>
+        {canCreate && (
+          <button
+            onClick={openAddModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
+          >
+            <Plus className="w-4 h-4" /> Add Cornerstone
+          </button>
+        )}
       </div>
 
       {alert && (
@@ -148,18 +163,22 @@ export default function DevCornerstonePage() {
               {item.description}
             </p>
             <div className="flex space-x-2 pt-3 border-t border-gray-100">
-              <button
-                onClick={() => startEditing(item)}
-                className="px-3 py-1.5 border border-gray-300 text-gray-700 text-xs font-medium rounded hover:bg-gray-50"
-              >
-                Edit
-              </button>
-              <button
-                onClick={() => handleDelete(item.id)}
-                className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded hover:bg-red-700"
-              >
-                Delete
-              </button>
+              {canEdit && (
+                <button
+                  onClick={() => startEditing(item)}
+                  className="px-3 py-1.5 border border-gray-300 text-gray-700 text-xs font-medium rounded hover:bg-gray-50"
+                >
+                  Edit
+                </button>
+              )}
+              {canDelete && (
+                <button
+                  onClick={() => handleDelete(item.id)}
+                  className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded hover:bg-red-700"
+                >
+                  Delete
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -167,12 +186,14 @@ export default function DevCornerstonePage() {
         {cornerstones.length === 0 && (
           <div className="col-span-full text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
             <p className="text-gray-500 mb-3">No cornerstones found</p>
-            <button
-              onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-            >
-              <Plus className="w-4 h-4" /> Add Cornerstone
-            </button>
+            {canCreate && (
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+              >
+                <Plus className="w-4 h-4" /> Add Cornerstone
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -5,8 +5,6 @@ import axios from "axios";
 import Link from "next/link";
 import {
   Sparkles,
-  Linkedin,
-  Mail,
   Calendar,
   ArrowRight,
   UserCheck,
@@ -23,10 +21,22 @@ const resolveTeamImg = (img) => {
   return `/${clean}`;
 };
 
+const formatJoinedDate = (value) => {
+  if (!value || String(value).startsWith("0000-00-00")) return null;
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.getFullYear() <= 1900) {
+    return null;
+  }
+  return parsedDate.toLocaleDateString("en-US", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
+
 const TeamMemberCard = ({ member }) => {
-  const yearJoined = member.joining_date
-    ? new Date(member.joining_date).getFullYear()
-    : "2025";
+  const joinedDateText = formatJoinedDate(member.joining_date);
 
   return (
     <div className="w-[280px] xs:w-[300px] sm:w-[340px] md:w-[360px] lg:w-[375px] h-full group relative rounded-3xl p-6 sm:p-7 bg-white border border-gray-200/90 shadow-lg hover:shadow-2xl hover:border-purple-400 transition-all duration-300 flex flex-col justify-between overflow-hidden">
@@ -73,32 +83,15 @@ const TeamMemberCard = ({ member }) => {
         </div>
       </div>
 
-      {/* Footer with joining info and social icons */}
-      <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-        <span className="flex items-center gap-1.5 text-gray-600 font-medium">
-          <Calendar className="w-3.5 h-3.5 text-[#C73673]" />
-          <span>Since {yearJoined}</span>
-        </span>
-
-        <div className="flex items-center gap-2">
-          <a
-            href="https://linkedin.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-purple-100 hover:text-purple-700 border border-gray-200 flex items-center justify-center transition-colors text-gray-600"
-            aria-label="LinkedIn profile"
-          >
-            <Linkedin className="w-3.5 h-3.5" />
-          </a>
-          <a
-            href="mailto:contact@digitalnawab.com"
-            className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-pink-100 hover:text-pink-600 border border-gray-200 flex items-center justify-center transition-colors text-gray-600"
-            aria-label="Email team member"
-          >
-            <Mail className="w-3.5 h-3.5" />
-          </a>
+      {/* Footer with joining info */}
+      {joinedDateText && (
+        <div className="pt-4 border-t border-gray-100 flex items-center text-xs text-gray-500">
+          <span className="flex items-center gap-1.5 text-gray-600 font-medium">
+            <Calendar className="w-3.5 h-3.5 text-[#C73673]" />
+            <span>Joined {joinedDateText}</span>
+          </span>
         </div>
-      </div>
+      )}
     </div>
   );
 };

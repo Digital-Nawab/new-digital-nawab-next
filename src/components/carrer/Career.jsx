@@ -34,61 +34,95 @@ import {
   Flame,
   Star,
   Compass,
+  Building2,
+  Layers,
+  Calendar,
+  RotateCcw,
 } from "lucide-react";
 import axios from "axios";
 import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
+import JobApplicationForm from "./JobApplicationForm";
 
-const Career = () => {
+const Career = ({
+  initialJobs = [],
+  initialFilters = { departments: [], positions: [], experienceLevels: [], locations: [] },
+}) => {
+  const hasInitialJobs = Array.isArray(initialJobs) && initialJobs.length > 0;
   const positionsRef = useRef(null);
-  const [jobs, setJobs] = useState([]);
+  const [jobs, setJobs] = useState(Array.isArray(initialJobs) ? initialJobs : []);
+  const [allVacancies, setAllVacancies] = useState(Array.isArray(initialJobs) ? initialJobs : []);
+  const [filterOptions, setFilterOptions] = useState(
+    initialFilters || { departments: [], positions: [], experienceLevels: [], locations: [] }
+  );
   const [teamMembers, setTeamMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasInitialJobs);
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState("");
+  const [selectedPosition, setSelectedPosition] = useState("");
+  const [selectedExperienceLevel, setSelectedExperienceLevel] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [openFaqs, setOpenFaqs] = useState({ 0: true, 1: true });
 
   // Quick Apply Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedJobForModal, setSelectedJobForModal] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    contact: "",
-    address: "",
-    experience: "",
-    projectLink: "",
-    skills: "",
-    message: "",
-    resume: null,
-  });
 
-  // Fetch jobs dynamically from Admin/Backend API
+  // Fetch filtered jobs & dynamic filter metadata from backend API
   useEffect(() => {
-    const fetchCareers = async () => {
+    let active = true;
+    const timer = setTimeout(async () => {
       try {
-        setLoading(true);
-        const res = await axios.get(`/api/getcareer?t=${Date.now()}`, {
-          headers: {
-            "Cache-Control": "no-cache, no-store, must-revalidate",
-          },
+        const qs = new URLSearchParams();
+        if (searchQuery.trim()) qs.set("search", searchQuery.trim());
+        if (selectedDepartment) qs.set("department_id", selectedDepartment);
+        if (selectedPosition) qs.set("position_id", selectedPosition);
+        if (selectedExperienceLevel) qs.set("experience_level_id", selectedExperienceLevel);
+        if (selectedLocation) qs.set("location", selectedLocation);
+        if (selectedFilter === "remote" || selectedFilter === "hybrid" || selectedFilter === "onsite") {
+          qs.set("work_mode", selectedFilter);
+        } else if (selectedFilter === "full-time") {
+          qs.set("job_type", "full-time");
+        }
+        qs.set("t", String(Date.now()));
+
+        const res = await fetch(`/api/getcareer?${qs.toString()}`, {
+          cache: "no-store",
         });
-        const list = res.data?.data || res.data || [];
-        if (Array.isArray(list)) {
-          setJobs(list);
-        } else {
-          setJobs([]);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        if (active) {
+          if (Array.isArray(payload?.data)) {
+            setJobs(payload.data);
+          }
+          if (Array.isArray(payload?.vacancies)) {
+            setAllVacancies(payload.vacancies);
+          }
+          if (payload?.filters) {
+            setFilterOptions(payload.filters);
+          }
         }
       } catch (err) {
         console.error("Error fetching careers:", err);
-        setJobs([]);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
+    }, 150);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
     };
-    fetchCareers();
-  }, []);
+  }, [
+    searchQuery,
+    selectedDepartment,
+    selectedPosition,
+    selectedExperienceLevel,
+    selectedLocation,
+    selectedFilter,
+  ]);
 
   // Fetch real team members for culture showcase
   useEffect(() => {
@@ -127,155 +161,72 @@ const Career = () => {
   const closeApplyModal = () => {
     setIsModalOpen(false);
     setSelectedJobForModal(null);
-    setFormData({
-      name: "",
-      email: "",
-      contact: "",
-      address: "",
-      experience: "",
-      projectLink: "",
-      skills: "",
-      message: "",
-      resume: null,
+  };
+
+  const dependentPositions = (filterOptions?.positions || []).filter(
+    (p) => !selectedDepartment || String(p.department_id) === String(selectedDepartment)
+  );
+
+  const dependentExperienceLevels = (() => {
+    const raw = (filterOptions?.experienceLevels || []).filter((exp) => {
+      if (!selectedDepartment) return true;
+      return (
+        String(exp.job_department_id || "") === String(selectedDepartment) ||
+        String(exp.department_id || "") === String(selectedDepartment) ||
+        !exp.department_id
+      );
     });
+    const seen = new Map();
+    for (const item of raw) {
+      if (!seen.has(String(item.id))) {
+        seen.set(String(item.id), item);
+      }
+    }
+    return Array.from(seen.values());
+  })();
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+      selectedDepartment ||
+      selectedPosition ||
+      selectedExperienceLevel ||
+      selectedLocation ||
+      selectedFilter !== "all"
+  );
+
+  const clearAllFilters = () => {
+    setSearchQuery("");
+    setSelectedDepartment("");
+    setSelectedPosition("");
+    setSelectedExperienceLevel("");
+    setSelectedLocation("");
+    setSelectedFilter("all");
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        toast.error("Resume file size must be less than 2MB.");
-        e.target.value = "";
-        return;
-      }
-      setFormData((prev) => ({ ...prev, resume: file }));
-    }
-  };
-
-  const handleFormSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.name?.trim() || !formData.email?.trim() || !formData.contact?.trim()) {
-      toast.error("Please fill in all required fields (Name, Email, Contact Number)");
-      return;
-    }
-    const cleanContact = (formData.contact || "").replace(/\D/g, "");
-    if (cleanContact.length < 10 || cleanContact.length > 12) {
-      toast.error("Contact number must be between 10 and 12 digits (numeric only)");
-      return;
-    }
-    if (!formData.resume) {
-      toast.error("Please upload your resume (PDF or DOC, max 2MB)");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      let expYears = 0;
-      if (formData.experience !== undefined && formData.experience !== "") {
-        const parsed = parseInt(String(formData.experience).replace(/[^\d]/g, ""), 10);
-        expYears = isNaN(parsed) ? 0 : parsed;
-      }
-
-      const defaultCareerId = jobs && jobs.length > 0 && jobs[0]?.id ? String(jobs[0].id) : "2";
-      const careerId = selectedJobForModal?.id ? String(selectedJobForModal.id) : defaultCareerId;
-
-      let projectUrl = (formData.projectLink || "").trim();
-      if (projectUrl) {
-        if (!/^https?:\/\//i.test(projectUrl)) {
-          projectUrl = "https://" + projectUrl;
-        }
-      } else {
-        // Backend MySQL column 'project_link' has NOT NULL constraint
-        projectUrl = "https://digitalnawab.com";
-      }
-
-      const data = new FormData();
-      data.append("name", formData.name.trim());
-      data.append("email", formData.email.trim());
-      data.append("contact_number", cleanContact);
-      data.append("address", formData.address?.trim() || "Lucknow, Uttar Pradesh");
-      data.append("year_of_experience", expYears);
-      data.append("project_link", projectUrl);
-
-      if (formData.message && formData.message.trim()) {
-        data.append("message", formData.message.trim().substring(0, 1000));
-      } else {
-        data.append(
-          "message",
-          "Application for " + (selectedJobForModal?.title || "Career Opportunity")
-        );
-      }
-      data.append("career_id", careerId);
-
-      // Send skills as array
-      const skillsList = formData.skills
-        ? formData.skills
-            .split(/[,]+/)
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [];
-      const finalSkills =
-        skillsList.length > 0
-          ? skillsList
-          : [selectedJobForModal?.title || "Web Development", "Teamwork"];
-      finalSkills.forEach((skill, idx) => {
-        data.append(`skills[${idx}]`, skill);
-      });
-
-      if (formData.resume) {
-        data.append("resume", formData.resume);
-      }
-
-      await axios.post("/api/career_form", data, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-
-      toast.success("Application submitted successfully! Our talent team will review your profile.");
-      closeApplyModal();
-    } catch (err) {
-      console.error("Failed to submit career form:", err);
-      const backendErrors = err.response?.data?.errors;
-      let errorMsg = "Failed to submit application. Please check your inputs.";
-      if (Array.isArray(backendErrors) && backendErrors.length > 0) {
-        errorMsg = backendErrors.join(" ");
-      } else if (typeof backendErrors === "string") {
-        errorMsg = backendErrors;
-      } else if (err.response?.data?.message) {
-        errorMsg = err.response.data.message;
-      }
-      toast.error(errorMsg);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Filter jobs based on search query and category
+  // Client-side instant matching while server query catches up
   const filteredJobs = jobs.filter((job) => {
-    const titleMatch = (job.title || "").toLowerCase().includes(searchQuery.toLowerCase());
-    const desigMatch = (job.desig || "").toLowerCase().includes(searchQuery.toLowerCase());
-    const cityMatch = (job.city || "").toLowerCase().includes(searchQuery.toLowerCase());
-    const textMatches = titleMatch || desigMatch || cityMatch;
+    const q = searchQuery.trim().toLowerCase();
+    const textMatches =
+      !q ||
+      (job.title || "").toLowerCase().includes(q) ||
+      (job.desig || "").toLowerCase().includes(q) ||
+      (job.position_name || "").toLowerCase().includes(q) ||
+      (job.department_name || "").toLowerCase().includes(q) ||
+      (job.experience_level_name || "").toLowerCase().includes(q) ||
+      (job.city || "").toLowerCase().includes(q) ||
+      (Array.isArray(job.required_skills) &&
+        job.required_skills.some((s) => String(s).toLowerCase().includes(q)));
 
     if (!textMatches) return false;
+    if (selectedDepartment && String(job.department_id) !== String(selectedDepartment)) return false;
+    if (selectedPosition && String(job.position_id) !== String(selectedPosition)) return false;
+    if (selectedExperienceLevel && String(job.experience_level_id) !== String(selectedExperienceLevel)) return false;
+    if (selectedLocation && String(job.city || "").trim().toLowerCase() !== selectedLocation.trim().toLowerCase()) return false;
 
-    if (selectedFilter === "all") return true;
-    if (selectedFilter === "remote") {
-      return (job.work_mode || "").toLowerCase().includes("remote");
-    }
-    if (selectedFilter === "hybrid") {
-      return (job.work_mode || "").toLowerCase().includes("hybrid");
-    }
-    if (selectedFilter === "onsite") {
-      return (job.work_mode || "").toLowerCase().includes("onsite");
-    }
-    if (selectedFilter === "full-time") {
-      return (job.job_type || "").toLowerCase().includes("full");
-    }
+    if (selectedFilter === "remote") return (job.work_mode || "").toLowerCase().includes("remote");
+    if (selectedFilter === "hybrid") return (job.work_mode || "").toLowerCase().includes("hybrid");
+    if (selectedFilter === "onsite") return (job.work_mode || "").toLowerCase().includes("onsite");
+    if (selectedFilter === "full-time") return (job.job_type || "").toLowerCase().includes("full");
     return true;
   });
 
@@ -437,7 +388,7 @@ const Career = () => {
 
               <div className="relative w-full max-w-md rounded-3xl overflow-hidden border border-white/15 bg-zinc-900 shadow-2xl group">
                 <img loading="lazy" decoding="async"
-                  src="/assets/images/about/team-office.jpg"
+                  src="/assets/images/about/about-office.webp"
                   alt="Team Digital Nawab"
                   className="w-full h-[400px] object-cover object-center group-hover:scale-105 transition-transform duration-700"
                 />
@@ -679,7 +630,7 @@ const Career = () => {
               </div>
               <div className="rounded-2xl overflow-hidden shadow-md mt-6">
                 <img loading="lazy" decoding="async"
-                  src="/assets/images/about/team-office.jpg"
+                  src="/assets/images/about/about-office.webp"
                   alt="Lucknow Office"
                   className="w-full h-52 object-cover hover:scale-105 transition-transform duration-500"
                 />
@@ -774,41 +725,193 @@ const Career = () => {
             </p>
           </div>
 
-          {/* Search & Filter Controls */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8 bg-zinc-950 p-3 rounded-2xl border border-white/10">
-            {/* Search Input */}
-            <div className="relative w-full md:w-80">
-              <Search className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by role or skill..."
-                className="w-full pl-10 pr-4 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-white text-xs placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-              />
-            </div>
-
-            {/* Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
-              {[
-                { id: "all", label: "All Roles" },
-                { id: "remote", label: "Remote" },
-                { id: "hybrid", label: "Hybrid" },
-                { id: "onsite", label: "Onsite" },
-                { id: "full-time", label: "Full Time" },
-              ].map((filter) => (
+          {/* Search & Dynamic Filter Controls */}
+          <div className="space-y-4 mb-10 bg-zinc-950 p-4 sm:p-5 rounded-2xl border border-white/10">
+            {/* Dynamic Department Pills (from Database) */}
+            {(filterOptions?.departments || []).length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-white/10">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-1 flex items-center gap-1">
+                  <Building2 className="w-3.5 h-3.5 text-purple-400" />
+                  Department:
+                </span>
                 <button
-                  key={filter.id}
-                  onClick={() => setSelectedFilter(filter.id)}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDepartment("");
+                    setSelectedPosition("");
+                    setSelectedExperienceLevel("");
+                  }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                    selectedFilter === filter.id
+                    !selectedDepartment
                       ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md shadow-purple-600/30"
-                      : "bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 border border-white/5"
+                      : "bg-white/5 text-zinc-300 hover:text-white hover:bg-white/10 border border-white/10"
                   }`}
                 >
-                  {filter.label}
+                  All Departments
                 </button>
-              ))}
+                {filterOptions.departments.map((dept) => (
+                  <button
+                    key={dept.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDepartment(String(dept.id));
+                      setSelectedPosition("");
+                      setSelectedExperienceLevel("");
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      String(selectedDepartment) === String(dept.id)
+                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md shadow-purple-600/30"
+                        : "bg-white/5 text-zinc-300 hover:text-white hover:bg-white/10 border border-white/10"
+                    }`}
+                  >
+                    {dept.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Search + Labeled Dependent Dropdowns Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Search Jobs
+                </label>
+                <div className="relative">
+                  <Search className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Role, skill, title..."
+                    className="w-full pl-10 pr-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white text-xs placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Department
+                </label>
+                <select
+                  value={selectedDepartment}
+                  onChange={(e) => {
+                    setSelectedDepartment(e.target.value);
+                    setSelectedPosition("");
+                    setSelectedExperienceLevel("");
+                  }}
+                  aria-label="Filter by Department"
+                  className="w-full px-3 py-2.5 bg-zinc-900 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="" className="bg-zinc-900 text-white">
+                    All Departments
+                  </option>
+                  {(filterOptions?.departments || []).map((dept) => (
+                    <option key={dept.id} value={dept.id} className="bg-zinc-900 text-white">
+                      {dept.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Position
+                </label>
+                <select
+                  value={selectedPosition}
+                  onChange={(e) => setSelectedPosition(e.target.value)}
+                  aria-label="Filter by Position"
+                  className="w-full px-3 py-2.5 bg-zinc-900 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="" className="bg-zinc-900 text-white">
+                    {selectedDepartment ? "All Positions in Department" : "All Positions"}
+                  </option>
+                  {dependentPositions.map((pos) => (
+                    <option key={pos.id} value={pos.id} className="bg-zinc-900 text-white">
+                      {pos.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Experience Level
+                </label>
+                <select
+                  value={selectedExperienceLevel}
+                  onChange={(e) => setSelectedExperienceLevel(e.target.value)}
+                  aria-label="Filter by Experience Level"
+                  className="w-full px-3 py-2.5 bg-zinc-900 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="" className="bg-zinc-900 text-white">
+                    All Experience Levels
+                  </option>
+                  {dependentExperienceLevels.map((exp) => (
+                    <option key={exp.id} value={exp.id} className="bg-zinc-900 text-white">
+                      {exp.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Location
+                </label>
+                <select
+                  value={selectedLocation}
+                  onChange={(e) => setSelectedLocation(e.target.value)}
+                  aria-label="Filter by Location"
+                  className="w-full px-3 py-2.5 bg-zinc-900 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="" className="bg-zinc-900 text-white">
+                    All Locations
+                  </option>
+                  {(filterOptions?.locations || []).map((loc) => (
+                    <option key={loc} value={loc} className="bg-zinc-900 text-white">
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Work Mode Quick Tabs + Clear Filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: "all", label: "All Modes" },
+                  { id: "remote", label: "Remote" },
+                  { id: "hybrid", label: "Hybrid" },
+                  { id: "onsite", label: "Onsite" },
+                  { id: "full-time", label: "Full Time" },
+                ].map((filter) => (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => setSelectedFilter(filter.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      selectedFilter === filter.id
+                        ? "bg-white/15 text-white border border-purple-500/40"
+                        : "bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 border border-white/5"
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-semibold cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Clear Filters
+                </button>
+              )}
             </div>
           </div>
 
@@ -823,14 +926,26 @@ const Career = () => {
               <Briefcase className="w-12 h-12 text-zinc-600 mx-auto mb-3" />
               <h3 className="text-lg font-bold text-white">No active roles match your search</h3>
               <p className="text-zinc-400 text-xs mt-1 max-w-md mx-auto">
-                Try searching with different keywords, or submit a spontaneous application and we'll reach out as soon as a role opens.
+                Try clearing filters or searching with different keywords, or submit a spontaneous application.
               </p>
-              <button
-                onClick={() => openApplyModal(null)}
-                className="mt-5 px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-colors cursor-pointer"
-              >
-                Submit Spontaneous Application
-              </button>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/15 cursor-pointer"
+                  >
+                    Clear All Filters
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => openApplyModal(null)}
+                  className="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-colors cursor-pointer"
+                >
+                  Submit Spontaneous Application
+                </button>
+              </div>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-6">
@@ -840,24 +955,54 @@ const Career = () => {
                   className="group rounded-3xl bg-zinc-950/80 border border-white/10 hover:border-purple-500/50 p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:shadow-purple-950/30 hover:-translate-y-1 relative"
                 >
                   <div>
-                    {/* Top Row: Department & Status */}
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <span className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300 text-xs font-semibold capitalize">
-                        {job.desig || "Open Role"}
-                      </span>
+                    {/* Top Row: Department Badge & Status */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {job.department_name ? (
+                          <span className="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/25 text-purple-300 text-xs font-semibold flex items-center gap-1.5">
+                            <Building2 className="w-3.5 h-3.5" />
+                            <span>Department: {job.department_name}</span>
+                          </span>
+                        ) : (
+                          <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold flex items-center gap-1.5">
+                            <Building2 className="w-3.5 h-3.5" />
+                            <span>Open Vacancy</span>
+                          </span>
+                        )}
+                        {job.experience_level_name && (
+                          <span className="px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/25 text-blue-300 text-xs font-semibold">
+                            {job.experience_level_name}
+                          </span>
+                        )}
+                      </div>
                       <span className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         Actively Hiring
                       </span>
                     </div>
 
-                    {/* Job Title */}
+                    {/* Position & Headline */}
                     <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-purple-300 transition-colors">
-                      {job.title}
+                      {job.title || job.position_name || job.desig}
                     </h3>
+                    <p className="text-xs font-semibold text-pink-300/95 mt-1.5 flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Position: {job.position_name || job.desig}</span>
+                    </p>
 
                     {/* Metadata Tags */}
                     <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400 mt-3 pt-3 border-t border-white/5">
+                      {(job.experience_level_name || job.min_experience !== null || job.max_experience !== null) && (
+                        <>
+                          <span className="text-zinc-200 font-medium">
+                            Experience:{" "}
+                            {job.min_experience !== null || job.max_experience !== null
+                              ? `${job.min_experience ?? 0}–${job.max_experience ?? "+"} Years`
+                              : job.experience_level_name}
+                          </span>
+                          <span>•</span>
+                        </>
+                      )}
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-purple-400" />
                         <span className="capitalize">{job.job_type || "Full Time"}</span>
@@ -865,13 +1010,19 @@ const Career = () => {
                       <span>•</span>
                       <span className="flex items-center gap-1">
                         <Laptop className="w-3.5 h-3.5 text-pink-400" />
-                        <span className="capitalize">{job.work_mode || "Hybrid"}</span>
+                        <span className="capitalize">{job.work_mode || "Onsite"}</span>
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-blue-400" />
                         <span>{job.city || "Lucknow"}</span>
                       </span>
+                      {job.salary_range && (
+                        <>
+                          <span>•</span>
+                          <span className="text-emerald-300 font-semibold">{job.salary_range}</span>
+                        </>
+                      )}
                     </div>
 
                     {/* Description */}
@@ -880,47 +1031,51 @@ const Career = () => {
                         "Join our high-performing team and build modern digital experiences for clients globally."}
                     </p>
 
-                    {/* Responsibilities Chips */}
-                    {Array.isArray(job.responsibilities) && job.responsibilities.length > 0 && (
+                    {/* Required Skills / Responsibilities Chips */}
+                    {Array.isArray(job.required_skills) && job.required_skills.length > 0 ? (
                       <div className="mt-4 flex flex-wrap gap-1.5">
-                        {job.responsibilities.slice(0, 2).map((item, idx) => (
+                        {job.required_skills.slice(0, 4).map((skill, idx) => (
                           <span
                             key={idx}
-                            className="px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/5 text-[11px] text-zinc-300"
+                            className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] text-zinc-300"
                           >
-                            ✓ {item}
+                            {skill}
                           </span>
                         ))}
                       </div>
+                    ) : (
+                      Array.isArray(job.responsibilities) &&
+                      job.responsibilities.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {job.responsibilities.slice(0, 2).map((item, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/5 text-[11px] text-zinc-300"
+                            >
+                              ✓ {item}
+                            </span>
+                          ))}
+                        </div>
+                      )
                     )}
                   </div>
 
                   {/* Actions Bar */}
                   <div className="flex items-center gap-3 mt-6 pt-5 border-t border-white/5">
-                    {/* Link to detail page if real numeric ID exists */}
-                    {typeof job.id === "number" || !isNaN(Number(job.id)) ? (
-                      <Link
-                        href={`/job-detail/${job.id}`}
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-purple-600/20"
-                      >
-                        <span>View Role &amp; Apply</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </Link>
-                    ) : (
-                      <button
-                        onClick={() => openApplyModal(job)}
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-purple-600/20 cursor-pointer"
-                      >
-                        <span>Apply For Position</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <Link
+                      href={`/job-detail/${job.id}`}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-purple-600/20"
+                    >
+                      <span>View Details</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
 
                     <button
+                      type="button"
                       onClick={() => openApplyModal(job)}
                       className="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 text-xs font-semibold transition-colors cursor-pointer"
                     >
-                      Quick Apply
+                      Apply Now
                     </button>
                   </div>
                 </div>
@@ -1049,9 +1204,8 @@ const Career = () => {
                       <span>{faq.question}</span>
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 text-purple-400 shrink-0 transition-transform duration-300 mt-0.5 ${
-                        isOpen ? "rotate-180 text-pink-400" : ""
-                      }`}
+                      className={`w-5 h-5 text-purple-400 shrink-0 transition-transform duration-300 mt-0.5 ${isOpen ? "rotate-180 text-pink-400" : ""
+                        }`}
                     />
                   </button>
 
@@ -1188,180 +1342,42 @@ const Career = () => {
                 <Send className="w-3 h-3" /> Job Application
               </div>
               <h3 className="text-2xl font-extrabold text-white">
-                {selectedJobForModal ? `Apply for ${selectedJobForModal.title}` : "Spontaneous Career Application"}
+                {selectedJobForModal
+                  ? `Apply for ${selectedJobForModal.position_name || selectedJobForModal.title || selectedJobForModal.desig}`
+                  : "Spontaneous Career Application"}
               </h3>
+              {selectedJobForModal && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {selectedJobForModal.department_name && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold">
+                      Department: {selectedJobForModal.department_name}
+                    </span>
+                  )}
+                  {(selectedJobForModal.position_name || selectedJobForModal.desig) && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] bg-pink-500/20 text-pink-300 border border-pink-500/30 font-semibold">
+                      Position: {selectedJobForModal.position_name || selectedJobForModal.desig}
+                    </span>
+                  )}
+                </div>
+              )}
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">
                 Share your details and upload your resume. Our talent team reviews every submission.
               </p>
             </div>
 
-            {/* Form */}
-            <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    placeholder="e.g. Rahul Sharma"
-                    required
-                    className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    placeholder="you@example.com"
-                    required
-                    className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                    Contact Number *
-                  </label>
-                  <input
-                    type="tel"
-                    name="contact"
-                    value={formData.contact}
-                    onChange={handleInputChange}
-                    placeholder="10 digit mobile"
-                    required
-                    className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                    Years of Experience *
-                  </label>
-                  <input
-                    type="text"
-                    name="experience"
-                    value={formData.experience}
-                    onChange={handleInputChange}
-                    placeholder="e.g. 2 years (or 0 for Fresher)"
-                    required
-                    className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                    Current Location / City
-                  </label>
-                  <input
-                    type="text"
-                    name="address"
-                    value={formData.address}
-                    onChange={handleInputChange}
-                    placeholder="e.g. Lucknow, Delhi, Remote"
-                    className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                    Portfolio / GitHub / LinkedIn URL
-                  </label>
-                  <input
-                    type="url"
-                    name="projectLink"
-                    value={formData.projectLink}
-                    onChange={handleInputChange}
-                    placeholder="https://..."
-                    className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                  Key Skills (comma separated)
-                </label>
-                <input
-                  type="text"
-                  name="skills"
-                  value={formData.skills}
-                  onChange={handleInputChange}
-                  placeholder="e.g. React, Next.js, SEO, Meta Ads, Figma"
-                  className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500"
-                />
-              </div>
-
-              {/* Resume File Upload */}
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                  Upload Resume (PDF or Word, max 2MB) *
-                </label>
-                <div className="relative border-2 border-dashed border-white/15 hover:border-purple-500/50 rounded-2xl p-4 text-center bg-white/[0.02] transition-colors">
-                  <input
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    onChange={handleFileChange}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
-                  <div className="flex flex-col items-center justify-center">
-                    <Upload className="w-6 h-6 text-purple-400 mb-1" />
-                    {formData.resume ? (
-                      <p className="text-xs font-bold text-emerald-400">{formData.resume.name}</p>
-                    ) : (
-                      <>
-                        <p className="text-xs text-zinc-300 font-medium">Click to upload or drag &amp; drop</p>
-                        <p className="text-[11px] text-zinc-500">Supported formats: PDF, DOCX</p>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Note / Message */}
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wider">
-                  Cover Note / Pitch (Optional)
-                </label>
-                <textarea
-                  name="message"
-                  value={formData.message}
-                  onChange={handleInputChange}
-                  placeholder="Briefly tell us why you are a great fit..."
-                  rows={3}
-                  className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-zinc-500 resize-none"
-                />
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-sm shadow-xl shadow-purple-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Submitting Application...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Submit Application</span>
-                  </>
-                )}
-              </button>
-            </form>
+            {/* Unified Application Form */}
+            <JobApplicationForm
+              selectedJob={selectedJobForModal}
+              vacancies={allVacancies}
+              departments={filterOptions?.departments || []}
+              theme="dark"
+              onSuccess={() => {
+                toast.success(
+                  "Application submitted successfully! Our talent team will review your profile."
+                );
+                closeApplyModal();
+              }}
+            />
           </div>
         </div>
       )}

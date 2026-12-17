@@ -19,8 +19,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function ToolsPage() {
+  const { can } = useAdminAuth();
+  const canView = can('technologies.view');
+  const canCreate = can('technologies.create');
+  const canEdit = can('technologies.edit');
+  const canDelete = can('technologies.delete');
   const [technologies, setTechnologies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [heading, setHeading] = useState('');
@@ -32,6 +38,10 @@ export default function ToolsPage() {
   const [deleteId, setDeleteId] = useState(null);
 
   const fetchTechnologies = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/technologies');
@@ -48,7 +58,7 @@ export default function ToolsPage() {
 
   useEffect(() => {
     fetchTechnologies();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -73,6 +83,7 @@ export default function ToolsPage() {
   };
 
   const handleEdit = (tool) => {
+    if (!canEdit) return;
     setEditingId(tool.id);
     setHeading(tool.heading || '');
     setImgFile(null);
@@ -189,6 +200,7 @@ export default function ToolsPage() {
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
           {/* Form Section */}
+          {(canCreate || (editingId && canEdit)) && (
           <div className="space-y-6">
             <div
               id="techForm"
@@ -292,6 +304,7 @@ export default function ToolsPage() {
               </p>
             </div>
           </div>
+          )}
 
           {/* Technologies List Section */}
           <div className="space-y-6">
@@ -323,6 +336,7 @@ export default function ToolsPage() {
                           <span className="truncate max-w-[120px]">{tool.heading}</span>
                         </div>
                         <div className="flex gap-1.5">
+                          {canEdit && (
                           <button
                             onClick={() => handleEdit(tool)}
                             className="p-1.5 border border-gray-200 hover:bg-cyan-50 rounded-lg text-gray-600 transition-colors cursor-pointer"
@@ -330,6 +344,8 @@ export default function ToolsPage() {
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
+                          )}
+                          {canDelete && (
                           <button
                             onClick={() => setDeleteId(tool.id)}
                             className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors cursor-pointer"
@@ -337,6 +353,7 @@ export default function ToolsPage() {
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
+                          )}
                         </div>
                       </div>
 

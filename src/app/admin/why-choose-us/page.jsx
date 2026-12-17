@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, Plus, Pencil, Trash2, MapPin, CheckCircle2 } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 const emptyReason = () => "";
 
@@ -66,6 +67,11 @@ function ReasonsRepeater({ id, reasons, onChange }) {
 }
 
 export default function WhyChooseUsPage() {
+  const { can } = useAdminAuth();
+  const canView = can("why_choose_us.view");
+  const canCreate = can("why_choose_us.create");
+  const canEdit = can("why_choose_us.edit");
+  const canDelete = can("why_choose_us.delete");
   const [whyChooseUs, setWhyChooseUs] = useState([]);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +87,10 @@ export default function WhyChooseUsPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [wcRes, citRes] = await Promise.all([
@@ -101,7 +111,7 @@ export default function WhyChooseUsPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -111,6 +121,7 @@ export default function WhyChooseUsPage() {
   const cityName = (id) => cities.find((c) => c.id === Number(id))?.name || "";
 
   const openAddForm = () => {
+    if (!canCreate) return;
     setFormData({
       city_id: "",
       heading: "",
@@ -121,6 +132,7 @@ export default function WhyChooseUsPage() {
   };
 
   const startEditing = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     let parsedReasons = [];
     if (Array.isArray(item.reasons)) {
@@ -189,6 +201,7 @@ export default function WhyChooseUsPage() {
   };
 
   const destroyItem = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Why Choose Us section?")) return;
     try {
       const res = await fetch(`/api/admin/why-choose-us/${id}`, { method: "DELETE" });
@@ -208,7 +221,7 @@ export default function WhyChooseUsPage() {
           <h1 className="text-3xl font-bold text-gray-900">Why Choose Us</h1>
           <p className="text-sm text-gray-500 mt-1">Manage key proof points and checklist reasons per city</p>
         </div>
-        {!showForm && (
+        {canCreate && !showForm && (
           <button
             onClick={openAddForm}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
@@ -338,22 +351,28 @@ export default function WhyChooseUsPage() {
                     </div>
                     <h3 className="text-lg font-bold text-gray-900 leading-snug">{heading}</h3>
                   </div>
-                  <div className="flex gap-1 shrink-0">
-                    <button
-                      onClick={() => startEditing(wc)}
-                      className="p-1.5 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded-md transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => destroyItem(wc.id)}
-                      className="p-1.5 border border-gray-200 hover:bg-red-50 text-red-500 rounded-md transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {(canEdit || canDelete) && (
+                    <div className="flex gap-1 shrink-0">
+                      {canEdit && (
+                        <button
+                          onClick={() => startEditing(wc)}
+                          className="p-1.5 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded-md transition-colors"
+                          title="Edit"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => destroyItem(wc.id)}
+                          className="p-1.5 border border-gray-200 hover:bg-red-50 text-red-500 rounded-md transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

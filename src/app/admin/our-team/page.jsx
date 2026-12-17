@@ -14,8 +14,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function OurTeamPage() {
+  const { can } = useAdminAuth();
+  const canView = can('team.view');
+  const canCreate = can('team.create');
+  const canEdit = can('team.edit');
+  const canDelete = can('team.delete');
   const [teamMembers, setTeamMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingMember, setEditingMember] = useState(null);
@@ -33,6 +39,10 @@ export default function OurTeamPage() {
   });
 
   const fetchTeam = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/our-team?t=${Date.now()}`, { cache: 'no-store' });
@@ -71,12 +81,33 @@ export default function OurTeamPage() {
     setEditingMember(null);
   };
 
+  const formatDateForInput = (value) => {
+    if (!value || String(value).startsWith('0000-00-00')) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1900) return '';
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const formatJoiningDateDisplay = (value) => {
+    if (!value || String(value).startsWith('0000-00-00')) return null;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1900) return null;
+    return d.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
   const handleEdit = (member) => {
     setEditingMember(member);
     setFormData({
       name: member.name || '',
       designation: member.designation || '',
-      joining_date: member.joining_date ? member.joining_date.split('T')[0] : '',
+      joining_date: formatDateForInput(member.joining_date),
     });
     setImageFile(null);
     const cleanImg = member.img
@@ -196,6 +227,7 @@ export default function OurTeamPage() {
       )}
 
       {/* Form Card */}
+      {(editingMember ? canEdit : canCreate) && (
       <div id="teamForm" className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8">
         <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2 border-b border-gray-100 pb-3">
           <Plus className="h-5 w-5 text-blue-600" />
@@ -234,15 +266,29 @@ export default function OurTeamPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Joining Date</label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <input
-                  type="date"
-                  value={formData.joining_date}
-                  onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Joining Date <span className="text-xs font-normal text-gray-400">(Optional)</span>
+              </label>
+              <div className="relative flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Calendar className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <input
+                    type="date"
+                    value={formData.joining_date}
+                    onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
+                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                {formData.joining_date && (
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, joining_date: '' })}
+                    className="px-3 py-2.5 border border-gray-300 hover:bg-gray-50 text-gray-600 rounded-lg text-xs font-medium cursor-pointer"
+                    title="Clear joining date"
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
             </div>
 
@@ -298,8 +344,10 @@ export default function OurTeamPage() {
           </div>
         </form>
       </div>
+      )}
 
       {/* Team Cards Grid */}
+      {canView && (
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {loading ? (
           <div className="col-span-full py-20 text-center text-gray-400">
@@ -344,39 +392,41 @@ export default function OurTeamPage() {
                   {member.designation}
                 </span>
 
-                {member.joining_date && (
+                {formatJoiningDateDisplay(member.joining_date) && (
                   <p className="text-xs text-gray-400 flex items-center gap-1.5 mb-4">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>
-                      Joined:{' '}
-                      {new Date(member.joining_date).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })}
+                      Joined: {formatJoiningDateDisplay(member.joining_date)}
                     </span>
                   </p>
                 )}
               </div>
 
+              {(canEdit || canDelete) && (
               <div className="w-full flex gap-2 pt-4 border-t border-gray-100">
+                {canEdit && (
                 <button
                   onClick={() => handleEdit(member)}
                   className="flex-1 py-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                 >
                   Edit
                 </button>
+                )}
+                {canDelete && (
                 <button
                   onClick={() => setDeleteId(member.id)}
                   className="py-1.5 px-3 border border-red-200 hover:bg-red-50 text-red-600 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                 >
                   Delete
                 </button>
+                )}
               </div>
+              )}
             </div>
           ))
         )}
       </div>
+      )}
 
       {/* Delete Confirmation */}
       {deleteId && (

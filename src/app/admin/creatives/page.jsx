@@ -15,8 +15,13 @@ import {
   AlertTriangle,
   Image as ImageIcon,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function CreativesPage() {
+  const { can } = useAdminAuth();
+  const canView = can('creatives.view');
+  const canCreate = can('creatives.create');
+  const canDelete = can('creatives.delete');
   const [creatives, setCreatives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -33,6 +38,10 @@ export default function CreativesPage() {
   const fileInputRef = useRef(null);
 
   const fetchCreatives = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/creatives');
@@ -49,7 +58,7 @@ export default function CreativesPage() {
 
   useEffect(() => {
     fetchCreatives();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -158,6 +167,7 @@ export default function CreativesPage() {
             Upload, preview, and organize social media creatives and advertising banners
           </p>
         </div>
+        {canCreate && (
         <button
           onClick={() => setShowUploadSection(!showUploadSection)}
           className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition-colors"
@@ -165,6 +175,7 @@ export default function CreativesPage() {
           <Plus className="w-4 h-4" />
           <span>Upload Creatives</span>
         </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -180,7 +191,7 @@ export default function CreativesPage() {
       )}
 
       {/* Upload Section */}
-      {showUploadSection && (
+      {canCreate && showUploadSection && (
         <div className="bg-white rounded-2xl border border-gray-200 shadow-lg p-6 sm:p-8 space-y-5">
           <div className="flex justify-between items-center pb-3 border-b border-gray-100">
             <h2 className="text-xl font-bold text-gray-900">Upload New Creatives</h2>
@@ -343,6 +354,7 @@ export default function CreativesPage() {
                     >
                       <Eye className="w-4 h-4" />
                     </button>
+                    {canDelete && (
                     <button
                       onClick={() => setDeleteConfirm(creative)}
                       className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors cursor-pointer"
@@ -350,6 +362,7 @@ export default function CreativesPage() {
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                    )}
                   </div>
                 </div>
 
@@ -383,12 +396,14 @@ export default function CreativesPage() {
                       {creative.image}
                     </td>
                     <td className="py-3 px-6 text-right">
+                      {canDelete && (
                       <button
                         onClick={() => setDeleteConfirm(creative)}
                         className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
+                      )}
                     </td>
                   </tr>
                 );

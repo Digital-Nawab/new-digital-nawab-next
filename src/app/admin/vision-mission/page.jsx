@@ -14,8 +14,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function VisionMissionPage() {
+  const { can } = useAdminAuth();
+  const canView = can('vision_mission.view');
+  const canCreate = can('vision_mission.create');
+  const canEdit = can('vision_mission.edit');
+  const canDelete = can('vision_mission.delete');
   const [visions, setVisions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
@@ -33,6 +39,10 @@ export default function VisionMissionPage() {
   });
 
   const fetchVisions = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/vision-mission');
@@ -49,7 +59,7 @@ export default function VisionMissionPage() {
 
   useEffect(() => {
     fetchVisions();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -69,6 +79,7 @@ export default function VisionMissionPage() {
   };
 
   const handleEdit = (vision) => {
+    if (!canEdit) return;
     setEditingId(vision.id);
     setFormData({
       heading: vision.heading || '',
@@ -157,6 +168,7 @@ export default function VisionMissionPage() {
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
           {/* Form Section */}
+          {(canCreate || (editingId && canEdit)) && (
           <div className="space-y-6">
             <div className="shadow-lg border-0 bg-white/90 backdrop-blur-sm rounded-2xl overflow-hidden">
               <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-4">
@@ -282,6 +294,7 @@ export default function VisionMissionPage() {
               </div>
             </div>
           </div>
+          )}
 
           {/* Visions List Section */}
           <div className="space-y-6">
@@ -312,6 +325,7 @@ export default function VisionMissionPage() {
                         <p className="text-xs text-gray-500 mt-1">{vision.para}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {canEdit && (
                         <button
                           onClick={() => handleEdit(vision)}
                           className="p-1.5 border border-gray-200 hover:bg-blue-50 rounded-lg text-gray-600 transition-colors cursor-pointer"
@@ -319,6 +333,8 @@ export default function VisionMissionPage() {
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
+                        )}
+                        {canDelete && (
                         <button
                           onClick={() => setDeleteId(vision.id)}
                           className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors cursor-pointer"
@@ -326,6 +342,7 @@ export default function VisionMissionPage() {
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
+                        )}
                       </div>
                     </div>
 

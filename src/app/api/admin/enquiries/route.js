@@ -3,21 +3,19 @@ export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
 import { query, insert } from '@/../backend/database/db.js';
-import { getAuthUser } from '@/../backend/middleware/auth.js';
+import { authorizeRequest } from '@/../backend/middleware/auth.js';
 
 export async function GET(req) {
   try {
-    const user = await getAuthUser(req);
-    if (!user) {
-      return NextResponse.json({ status: false, message: 'Unauthenticated' }, { status: 401 });
-    }
+    const auth = await authorizeRequest(req, { permissions: ['enquiries.view'] });
+    if (!auth.allowed) return auth.response;
 
     const enquiries = await query(
-      `SELECT e.*, s.name as service_name, sub.name as subservice_name 
-       FROM enquiries e 
-       LEFT JOIN services s ON e.service_id = s.id 
-       LEFT JOIN subservices sub ON e.subservice_id = sub.id 
-       WHERE e.isDeleted = 0 OR e.isDeleted IS NULL 
+      `SELECT e.*, s.name as service_name, sub.name as subservice_name
+       FROM enquiries e
+       LEFT JOIN services s ON e.service_id = s.id
+       LEFT JOIN subservices sub ON e.subservice_id = sub.id
+       WHERE e.isDeleted = 0 OR e.isDeleted IS NULL
        ORDER BY e.created_at DESC`
     );
 
@@ -37,10 +35,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const user = await getAuthUser(req);
-    if (!user) {
-      return NextResponse.json({ status: false, message: 'Unauthenticated' }, { status: 401 });
-    }
+    const auth = await authorizeRequest(req, { permissions: ['enquiries.create'] });
+    if (!auth.allowed) return auth.response;
 
     const body = await req.json();
     const id = await insert('enquiries', {
@@ -53,7 +49,7 @@ export async function POST(req) {
       message: body.message || '',
       source: body.source || 'Admin Panel',
       status: body.status || 'new',
-      addedBy: user.id,
+      addedBy: auth.user.id,
       isDeleted: 0,
       created_at: new Date(),
       updated_at: new Date(),

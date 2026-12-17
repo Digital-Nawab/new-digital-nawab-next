@@ -131,15 +131,15 @@ const ReelsSection = ({ reels }) => {
           }`}
         >
           
-          <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-6 bg-gradient-to-r from-gray-900 via-purple-800 to-pink-800 bg-clip-text text-transparent leading-tight">
-           
+          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
             <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">
-              Reels That Convert
+              Reels &amp; Video Editing Portfolio
             </span>
           </h2>
-          <p className="text-lg sm:text-xl text-gray-600 max-w-4xl mx-auto leading-relaxed px-4">
-            We create viral content that doesn't just get views—it drives real
-            business results. 
+          <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-4">
+            Short-form videos designed to capture attention, communicate brand messages, and keep
+            audiences engaged. Explore our work in promotional reels, brand videos, product
+            showcases, and social media video editing.
           </p>
         </div>
 

@@ -13,8 +13,14 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function GraphicsLogoPage() {
+  const { can } = useAdminAuth();
+  const canView = can('graphics_logo.view');
+  const canCreate = can('graphics_logo.create');
+  const canEdit = can('graphics_logo.edit');
+  const canDelete = can('graphics_logo.delete');
   const [logos, setLogos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
@@ -28,6 +34,10 @@ export default function GraphicsLogoPage() {
   const fileInputRef = useRef(null);
 
   const fetchLogos = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/admin/graphics-logo');
@@ -44,7 +54,7 @@ export default function GraphicsLogoPage() {
 
   useEffect(() => {
     fetchLogos();
-  }, []);
+  }, [canView]);
 
   const showAlert = (msg) => {
     setAlertMessage(msg);
@@ -60,6 +70,7 @@ export default function GraphicsLogoPage() {
   };
 
   const handleEdit = (logo) => {
+    if (!canEdit) return;
     setEditingId(logo.id);
     setName(logo.name || '');
     setUrl(logo.url || '');
@@ -147,6 +158,7 @@ export default function GraphicsLogoPage() {
       )}
 
       {/* Form Card */}
+      {(canCreate || (editingId && canEdit)) && (
       <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sm:p-8 max-w-3xl mx-auto">
         <h2 className="text-2xl font-bold text-indigo-600 mb-6 pb-2 border-b border-gray-100">
           {editingId ? 'Edit Graphic Logo' : 'Add New Graphic Logo'}
@@ -225,6 +237,7 @@ export default function GraphicsLogoPage() {
           </div>
         </form>
       </div>
+      )}
 
       {/* Grid of Logos */}
       <div className="max-w-6xl mx-auto">
@@ -273,18 +286,22 @@ export default function GraphicsLogoPage() {
                 </div>
 
                 <div className="flex gap-2 pt-3 border-t border-gray-100">
+                  {canEdit && (
                   <button
                     onClick={() => handleEdit(logo)}
                     className="flex-1 py-1.5 border border-gray-200 hover:bg-indigo-50 text-indigo-600 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                   >
                     Edit
                   </button>
+                  )}
+                  {canDelete && (
                   <button
                     onClick={() => setDeleteId(logo.id)}
                     className="py-1.5 px-3 border border-red-200 hover:bg-red-50 text-red-600 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                   >
                     Delete
                   </button>
+                  )}
                 </div>
               </div>
             ))

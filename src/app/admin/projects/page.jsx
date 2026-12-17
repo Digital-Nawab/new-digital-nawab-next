@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from "react";
-import { Plus, Edit, Trash2, X, Globe, Calendar, Code, ImageIcon, Upload, Play, ExternalLink } from "lucide-react";
+import { Plus, Edit, Trash2, X, Calendar, Code, ImageIcon, Upload, Play } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 const SingleInputArray = ({ value = [], onChange, label, placeholder }) => {
   const [tempValue, setTempValue] = useState("");
@@ -94,6 +95,11 @@ const calculateDuration = (startDate, endDate) => {
 };
 
 export default function ProjectsPage() {
+  const { can } = useAdminAuth();
+  const canView = can('projects.view');
+  const canCreate = can('projects.create');
+  const canEdit = can('projects.edit');
+  const canDelete = can('projects.delete');
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingProject, setEditingProject] = useState(null);
@@ -114,7 +120,6 @@ export default function ProjectsPage() {
     starting_date: "",
     ending_date: "",
     tech_used: [],
-    url: "",
     duration: "",
   };
 
@@ -130,6 +135,10 @@ export default function ProjectsPage() {
   };
 
   const fetchProjects = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await fetch("/api/admin/projects");
@@ -188,7 +197,6 @@ export default function ProjectsPage() {
       starting_date: formatDateForInput(project.starting_date),
       ending_date: formatDateForInput(project.ending_date),
       tech_used: parsedTech,
-      url: project.url || "",
       duration: project.duration || "",
     });
 
@@ -245,7 +253,9 @@ export default function ProjectsPage() {
       formPayload.append("starting_date", formData.starting_date || "");
       formPayload.append("ending_date", formData.ending_date || "");
       formPayload.append("duration", formData.duration || "");
-      formPayload.append("url", formData.url || "");
+      if (!editingProject) {
+        formPayload.append("url", "");
+      }
       formPayload.append("tech_used", JSON.stringify(formData.tech_used));
 
       if (formData.image instanceof File) {
@@ -327,7 +337,7 @@ export default function ProjectsPage() {
             <h1 className="text-4xl font-bold text-gray-900 mb-2">Our Projects</h1>
             <p className="text-gray-600">Manage and showcase your company's projects</p>
           </div>
-          {!showForm && (
+          {!showForm && canCreate && (
             <button
               onClick={handleAddNew}
               className="inline-flex items-center gap-2 px-5 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm"
@@ -338,17 +348,13 @@ export default function ProjectsPage() {
           )}
         </div>
 
-        {projects && projects.length > 0 && (
+        {canView && projects && projects.length > 0 && (
           <div className="my-8 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Project Statistics</h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="text-center p-4 bg-blue-50 rounded-lg">
                 <div className="text-2xl font-bold text-blue-600">{projects.length}</div>
                 <div className="text-sm text-gray-600">Total Projects</div>
-              </div>
-              <div className="text-center p-4 bg-green-50 rounded-lg">
-                <div className="text-2xl font-bold text-green-600">{projects.filter((p) => p.url).length}</div>
-                <div className="text-sm text-gray-600">Live Projects</div>
               </div>
               <div className="text-center p-4 bg-purple-50 rounded-lg">
                 <div className="text-2xl font-bold text-purple-600">{projects.filter((p) => p.video).length}</div>
@@ -456,16 +462,7 @@ export default function ProjectsPage() {
                   />
                 </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Project URL</label>
-                  <input
-                    type="url"
-                    value={formData.url}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, url: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                    placeholder="https://example.com"
-                  />
-                </div>
+
 
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">Description *</label>
@@ -570,6 +567,7 @@ export default function ProjectsPage() {
           </div>
         )}
 
+        {canView && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects && projects.length > 0 ? (
             projects.map((project) => {
@@ -614,7 +612,9 @@ export default function ProjectsPage() {
                         </span>
                         <h3 className="text-lg font-semibold text-gray-900 mb-1">{project.title}</h3>
                       </div>
+                      {(canEdit || canDelete) && (
                       <div className="flex items-center gap-1">
+                        {canEdit && (
                         <button
                           onClick={() => handleEdit(project)}
                           className="flex items-center gap-1 px-2.5 py-1 text-xs text-blue-600 hover:bg-blue-50 rounded transition-colors"
@@ -623,6 +623,8 @@ export default function ProjectsPage() {
                           <Edit className="h-3.5 w-3.5" />
                           <span>Edit</span>
                         </button>
+                        )}
+                        {canDelete && (
                         <button
                           onClick={() => handleDelete(project.id)}
                           className="flex items-center gap-1 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 rounded transition-colors"
@@ -631,7 +633,9 @@ export default function ProjectsPage() {
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Delete</span>
                         </button>
+                        )}
                       </div>
+                      )}
                     </div>
 
                     <p className="text-gray-600 text-sm mb-4 line-clamp-3">{project.description}</p>
@@ -649,19 +653,7 @@ export default function ProjectsPage() {
                           <span>Tech: {Array.isArray(techList) ? techList.join(", ") : techList}</span>
                         </div>
                       )}
-                      {project.url && (
-                        <div className="flex items-center gap-2 text-sm">
-                          <Globe className="h-4 w-4 text-gray-400" />
-                          <a
-                            href={project.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1"
-                          >
-                            Visit Project <ExternalLink className="h-3 w-3" />
-                          </a>
-                        </div>
-                      )}
+
                     </div>
 
                     {project.video && !project.image && (
@@ -693,6 +685,7 @@ export default function ProjectsPage() {
                 <div>
                   <h3 className="text-lg font-medium text-gray-900 mb-2">No projects yet</h3>
                   <p className="text-gray-600 mb-4">Get started by adding your first project.</p>
+                  {canCreate && (
                   <button
                     onClick={handleAddNew}
                     className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -700,11 +693,13 @@ export default function ProjectsPage() {
                     <Plus className="h-4 w-4" />
                     Add Your First Project
                   </button>
+                  )}
                 </div>
               </div>
             </div>
           )}
         </div>
+        )}
       </div>
 
       {deleteId && (

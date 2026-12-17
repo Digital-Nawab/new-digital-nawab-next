@@ -17,8 +17,14 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthContext';
 
 export default function PackagesAdminPage() {
+  const { can } = useAdminAuth();
+  const canView = can('packages.view');
+  const canCreate = can('packages.create');
+  const canEdit = can('packages.edit');
+  const canDelete = can('packages.delete');
   const [packages, setPackages] = useState([]);
   const [features, setFeatures] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,6 +63,10 @@ export default function PackagesAdminPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [pRes, fRes] = await Promise.all([
@@ -272,6 +282,7 @@ export default function PackagesAdminPage() {
             Manage your service packages, deliverables, and granular feature pricing
           </p>
         </div>
+        {canCreate && (
         <button
           onClick={handleOpenCreate}
           className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition-colors"
@@ -279,6 +290,7 @@ export default function PackagesAdminPage() {
           <Plus className="w-4 h-4" />
           <span>Add Package</span>
         </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -370,12 +382,14 @@ export default function PackagesAdminPage() {
                         <span>Features ({pkgFeatures.length})</span>
                         {isFeaturesOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
+                      {canCreate && (
                       <button
                         onClick={() => handleOpenAddFeature(pkg)}
                         className="text-[11px] text-blue-600 hover:text-blue-800 font-semibold cursor-pointer"
                       >
                         + Add Feature
                       </button>
+                      )}
                     </div>
 
                     {isFeaturesOpen && (
@@ -392,12 +406,14 @@ export default function PackagesAdminPage() {
                                 <span className="font-semibold text-gray-800">{feat.feature_key}: </span>
                                 <span className="text-gray-600">{feat.feature_value}</span>
                               </div>
+                              {canDelete && (
                               <button
                                 onClick={() => setDeleteFeatureId(feat.id)}
                                 className="text-gray-400 hover:text-red-500 p-0.5 cursor-pointer ml-2"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
+                              )}
                             </div>
                           ))
                         )}
@@ -406,20 +422,26 @@ export default function PackagesAdminPage() {
                   </div>
                 </div>
 
+                {(canEdit || canDelete) && (
                 <div className="flex gap-2 pt-4 border-t border-gray-100 mt-4">
+                  {canEdit && (
                   <button
                     onClick={() => handleOpenEdit(pkg)}
                     className="flex-1 py-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-xs font-medium cursor-pointer"
                   >
                     Edit
                   </button>
+                  )}
+                  {canDelete && (
                   <button
                     onClick={() => setDeletePackageId(pkg.id)}
                     className="py-1.5 px-3 border border-red-200 hover:bg-red-50 text-red-600 rounded-lg text-xs font-medium cursor-pointer"
                   >
                     Delete
                   </button>
+                  )}
                 </div>
+                )}
               </div>
             );
           })

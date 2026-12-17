@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Trash2, Pencil, Plus, X } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function SeoProcessesPage() {
+  const { can } = useAdminAuth();
+  const canView = can("seo_processes.view");
+  const canCreate = can("seo_processes.create");
+  const canEdit = can("seo_processes.edit");
+  const canDelete = can("seo_processes.delete");
   const [processes, setProcesses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
@@ -23,6 +29,10 @@ export default function SeoProcessesPage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/seo-processes");
@@ -37,7 +47,7 @@ export default function SeoProcessesPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlert({ message, type });
@@ -86,6 +96,7 @@ export default function SeoProcessesPage() {
   };
 
   const startEditing = (process) => {
+    if (!canEdit) return;
     setEditingId(process.id);
     setUpdateData({
       icon: process.icon || "",
@@ -95,6 +106,7 @@ export default function SeoProcessesPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this SEO process?")) return;
     try {
       const res = await fetch(`/api/admin/seo-processes/${id}`, { method: "DELETE" });
@@ -131,6 +143,7 @@ export default function SeoProcessesPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Create Form */}
+        {canCreate && (
         <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
             <Plus className="w-5 h-5 text-blue-600" />
@@ -176,9 +189,10 @@ export default function SeoProcessesPage() {
             </button>
           </form>
         </div>
+        )}
 
         {/* Update Form */}
-        {editingId ? (
+        {canEdit && (editingId ? (
           <div className="bg-white rounded-xl shadow-xs border border-blue-200 overflow-hidden p-6 ring-2 ring-blue-100">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -244,7 +258,7 @@ export default function SeoProcessesPage() {
             <p className="text-sm font-medium text-gray-600">Select a process from the list below to edit its content</p>
             <p className="text-xs text-gray-400 mt-1">Or use the form on the left to add a new process step</p>
           </div>
-        )}
+        ))}
       </div>
 
       {/* Processes Table */}
@@ -279,6 +293,7 @@ export default function SeoProcessesPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-medium">
                       <div className="flex items-center justify-end gap-2">
+                        {canEdit && (
                         <button
                           onClick={() => startEditing(process)}
                           className="p-1.5 border border-gray-200 hover:bg-blue-50 text-blue-600 rounded transition-colors"
@@ -286,6 +301,8 @@ export default function SeoProcessesPage() {
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
+                        )}
+                        {canDelete && (
                         <button
                           onClick={() => handleDelete(process.id)}
                           className="p-1.5 border border-gray-200 hover:bg-red-50 text-red-500 rounded transition-colors"
@@ -293,6 +310,7 @@ export default function SeoProcessesPage() {
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>

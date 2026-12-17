@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Plus, Pencil, Trash2, X, Layers, ImagePlus, UploadCloud, FolderTree } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function SubservicesPage() {
+  const { can } = useAdminAuth();
+  const canView = can("services.view");
+  const canCreate = can("services.create");
+  const canEdit = can("services.edit");
+  const canDelete = can("services.delete");
   const [subservices, setSubservices] = useState([]);
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +30,10 @@ export default function SubservicesPage() {
   const fileInputRef = useRef(null);
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [subRes, serRes] = await Promise.all([
@@ -44,9 +54,10 @@ export default function SubservicesPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const openCreate = () => {
+    if (!canCreate) return;
     setEditId(null);
     setFormData({
       service_id: services.length > 0 ? services[0].id : "",
@@ -59,6 +70,7 @@ export default function SubservicesPage() {
   };
 
   const openEdit = (item) => {
+    if (!canEdit) return;
     setEditId(item.id);
     setFormData({
       service_id: item.service_id || "",
@@ -122,6 +134,7 @@ export default function SubservicesPage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this subservice?")) return;
     try {
       const res = await fetch(`/api/admin/subservices/${id}`, {
@@ -160,13 +173,15 @@ export default function SubservicesPage() {
             Organize child services, specialized offerings, and category deliverables under parent services
           </p>
         </div>
-        <button
-          onClick={openCreate}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
-        >
-          <Plus className="w-4 h-4" />
-          Add Subservice
-        </button>
+        {canCreate && (
+          <button
+            onClick={openCreate}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition"
+          >
+            <Plus className="w-4 h-4" />
+            Add Subservice
+          </button>
+        )}
       </div>
 
       {/* Flash Messages */}
@@ -264,20 +279,24 @@ export default function SubservicesPage() {
               </div>
 
               <div className="px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border-t border-gray-100 dark:border-zinc-800 flex justify-end gap-2">
-                <button
-                  onClick={() => openEdit(sub)}
-                  className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md border border-gray-300 dark:border-zinc-700 transition flex items-center gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(sub.id)}
-                  className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900/50 transition flex items-center gap-1.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={() => openEdit(sub)}
+                    className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md border border-gray-300 dark:border-zinc-700 transition flex items-center gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    onClick={() => handleDelete(sub.id)}
+                    className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900/50 transition flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           ))}

@@ -2,8 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Plus, Edit, Trash2, X, ImagePlus } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function DevCommercePage() {
+  const { can } = useAdminAuth();
+  const canView = can("dev_commerce.view");
+  const canCreate = can("dev_commerce.create");
+  const canEdit = can("dev_commerce.edit");
+  const canDelete = can("dev_commerce.delete");
   const [commerces, setCommerces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingCommerce, setEditingCommerce] = useState(null);
@@ -24,6 +30,10 @@ export default function DevCommercePage() {
   });
 
   const fetchData = async () => {
+    if (!canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/admin/dev-commerce");
@@ -38,7 +48,7 @@ export default function DevCommercePage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [canView]);
 
   const showAlert = (message, type = "success") => {
     setAlertMessage(message);
@@ -70,11 +80,13 @@ export default function DevCommercePage() {
   };
 
   const openAddModal = () => {
+    if (!canCreate) return;
     resetForm();
     setShowModal(true);
   };
 
   const handleEdit = (item) => {
+    if (!canEdit) return;
     setEditingCommerce(item);
     let parsedSkills = [];
     if (Array.isArray(item.skills)) {
@@ -154,6 +166,7 @@ export default function DevCommercePage() {
   };
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     if (!confirm("Are you sure you want to delete this Dev Commerce?")) return;
     try {
       const res = await fetch(`/api/admin/dev-commerce/${id}`, { method: "DELETE" });
@@ -173,12 +186,14 @@ export default function DevCommercePage() {
           <h1 className="text-3xl font-bold text-gray-900">Dev Commerce Records</h1>
           <p className="text-sm text-gray-500 mt-1">Manage e-commerce development features and platform capabilities</p>
         </div>
-        <button
-          onClick={openAddModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
-        >
-          <Plus className="w-4 h-4" /> Add Dev Commerce
-        </button>
+        {canCreate && (
+          <button
+            onClick={openAddModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-xs"
+          >
+            <Plus className="w-4 h-4" /> Add Dev Commerce
+          </button>
+        )}
       </div>
 
       {alertMessage && (
@@ -252,18 +267,22 @@ export default function DevCommercePage() {
                 )}
 
                 <div className="flex space-x-2 pt-3 border-t border-gray-100">
-                  <button
-                    onClick={() => handleEdit(devCommerce)}
-                    className="px-3 py-1.5 border border-gray-300 text-gray-700 text-xs font-medium rounded hover:bg-gray-50 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(devCommerce.id)}
-                    className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded hover:bg-red-700 transition-colors"
-                  >
-                    Delete
-                  </button>
+                  {canEdit && (
+                    <button
+                      onClick={() => handleEdit(devCommerce)}
+                      className="px-3 py-1.5 border border-gray-300 text-gray-700 text-xs font-medium rounded hover:bg-gray-50 transition-colors"
+                    >
+                      Edit
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      onClick={() => handleDelete(devCommerce.id)}
+                      className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded hover:bg-red-700 transition-colors"
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -273,12 +292,14 @@ export default function DevCommercePage() {
         {commerces.length === 0 && (
           <div className="col-span-full text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
             <p className="text-gray-500 text-base mb-3">No Dev Commerce records found</p>
-            <button
-              onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-            >
-              <Plus className="w-4 h-4" /> Add Dev Commerce
-            </button>
+            {canCreate && (
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+              >
+                <Plus className="w-4 h-4" /> Add Dev Commerce
+              </button>
+            )}
           </div>
         )}
       </div>
